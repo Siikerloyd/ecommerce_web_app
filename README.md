@@ -42,7 +42,7 @@ The backend mounts its feature routes under `/api`. The frontend route compositi
 ### 🛠️ Work in progress
 
 - **Payment integration:** checkout currently records the selected method as pending. Card and PayPal processing will be added when payment-provider integration is implemented.
-- **Wishlist persistence:** shop and product-detail heart controls currently update local UI state; connecting them to the backend wishlist is planned.
+- **Wishlist persistence:** signed-in users can add and remove products from their wishlist on the shop and product-detail pages; wishlist state is loaded from the backend.
 - **Address management:** checkout can add an address, and the account page displays saved addresses. Editing and deleting addresses in the account experience remain future work.
 - **Additional customer and operations features:** reviews, notifications, and delivery/admin workflows can be surfaced in the frontend as those flows are developed.
 - **Deployment configuration:** the backend currently allows the local frontend origin, and some auth requests still use the local API URL directly. Production origins and environment-based URLs should be configured as deployment is prepared.

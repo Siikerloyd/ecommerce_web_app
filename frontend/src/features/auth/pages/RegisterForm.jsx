@@ -1,6 +1,6 @@
 import { useState } from "react";
 import "./RegisterForm.css";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import {
   MailIcon,
   PhoneIcon,
@@ -179,7 +179,9 @@ export function RegisterForm(props) {
     <div className="lf">
       <aside className="lf-aside">
         <div className="lf-photo" aria-hidden="true" />
-        <p className="lf-logo">{props.BRAND}</p>
+        <Link to="/home" className="lf-logo" style={{ textDecoration: "none", color: "inherit" }}>
+          {props.BRAND || "ZENTO"}
+        </Link>
 
         <div>
           <p className="lf-eyebrow">Join today</p>
@@ -225,10 +227,15 @@ export function RegisterForm(props) {
       </aside>
 
       <main className="lf-main">
-        <p className="lf-top">
-          <span>Already have an account?</span>
-          <a href="/login">Sign in</a>
-        </p>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+          <Link to="/shop" style={{ color: "#8b949e", textDecoration: "none", fontSize: "13px", fontWeight: "500" }}>
+            ← Back to shop
+          </Link>
+          <p className="lf-top" style={{ margin: 0 }}>
+            <span>Already have an account?</span>
+            <Link to="/login">Sign in</Link>
+          </p>
+        </div>
 
         {/* TODO: add your onSubmit handler to this form */}
         <form className="lf-form" name="Form" onSubmit={handleSubmit}>

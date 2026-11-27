@@ -94,11 +94,6 @@ export default function Cart() {
         <span>ZENTO / OBJECTS FOR THE EVERYDAY</span>
         <span>YOUR SELECTION / {String(itemCount).padStart(2, "0")}</span>
       </div>
-      <header className="zcp-header">
-        <Link className="zcp-wordmark" to="/shop">ZENTO<span>.</span></Link>
-        <nav aria-label="Main navigation"><Link to="/shop">Shop</Link><span>Shopping cart</span></nav>
-        <CartButton className="zcp-cart-trigger" />
-      </header>
 
       <main className="zcp-main">
         <div className="zcp-breadcrumbs">

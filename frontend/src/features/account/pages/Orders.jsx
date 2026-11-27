@@ -1,4 +1,4 @@
-﻿import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthContext } from "../../auth/context/AuthContext";
 import CartButton from "../../cart/components/CartButton";
@@ -183,8 +183,17 @@ function OrderSkeleton() {
 }
 
 export default function Orders() {
-  const { user } = useContext(AuthContext);
+  const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
+
+  async function handleSignOut() {
+    try {
+      await logout();
+      navigate("/login", { replace: true });
+    } catch (err) {
+      console.error("Sign out failed", err);
+    }
+  }
   const [orders, setOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -255,18 +264,6 @@ export default function Orders() {
         <span>Orders update automatically as they progress</span>
       </div>
 
-      <header className="zos-header">
-        <Link className="zos-wordmark" to="/shop" aria-label="ZENTO, back to shop">
-          ZENTO<span>.</span>
-        </Link>
-        <nav className="zos-header-nav" aria-label="Main navigation">
-          <Link to="/shop">Collection</Link>
-          <Link to="/cart">Your bag</Link>
-          <Link to="/account">Account</Link>
-        </nav>
-        <CartButton className="zos-cart-trigger" />
-      </header>
-
       <main className="zos-main">
         <div className="zos-breadcrumbs">
           <Link to="/account">Account</Link>
@@ -319,6 +316,27 @@ export default function Orders() {
             <Link className="zos-back-account" to="/account">
               Back to account <ArrowIcon />
             </Link>
+            <button
+              className="zos-signout"
+              type="button"
+              style={{
+                marginTop: "16px",
+                padding: "8px 12px",
+                background: "transparent",
+                border: "1px solid rgba(255, 255, 255, 0.1)",
+                borderRadius: "4px",
+                color: "#f85149",
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+                fontSize: "12px",
+                fontWeight: "500"
+              }}
+              onClick={handleSignOut}
+            >
+              Sign out <ArrowIcon />
+            </button>
           </aside>
 
           <div className="zos-content">

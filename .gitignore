@@ -36,3 +36,6 @@ npm-debug.log*
 
 # Test coverage
 coverage/
+
+#design md skills 
+md_skills/zento-design-improved.md

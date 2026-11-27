@@ -505,18 +505,6 @@ export default function Checkout() {
         <span>Payment choice is recorded · payment is not processed</span>
       </div>
 
-      <header className="zc-header">
-        <Link className="zc-wordmark" to="/shop" aria-label="ZENTO, back to shop">
-          ZENTO<span>.</span>
-        </Link>
-        <nav className="zc-header-nav" aria-label="Main navigation">
-          <Link to="/shop">Collection</Link>
-          <Link to="/cart">Your bag</Link>
-          <span aria-current="page">Checkout</span>
-        </nav>
-        <CartButton className="zc-cart-trigger" />
-      </header>
-
       <main className="zc-main">
         <div className="zc-breadcrumbs">
           <Link to="/shop">Shop</Link>

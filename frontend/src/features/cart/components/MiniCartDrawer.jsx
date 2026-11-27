@@ -167,7 +167,8 @@ export default function MiniCartDrawer() {
             <footer className="zcart-drawer-footer">
               <div className="zcart-subtotal"><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div>
               <p>Shipping and any applicable charges are calculated later.</p>
-              <Link className="zcart-button zcart-button-primary" to="/cart" onClick={closeCart}>View cart <span>→</span></Link>
+              <Link className="zcart-button zcart-button-primary" to="/checkout" onClick={closeCart}>Checkout <span>→</span></Link>
+              <Link className="zcart-button zcart-button-outline" to="/cart" onClick={closeCart} style={{ marginTop: "8px" }}>View shopping bag</Link>
               <button className="zcart-continue" type="button" onClick={closeCart}>Continue shopping</button>
             </footer>
           </>

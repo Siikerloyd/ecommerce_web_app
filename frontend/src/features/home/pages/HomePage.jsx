@@ -1,8 +1,11 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { useCart } from "../../cart/hooks/useCart";
 import "./HomePage.css";
 
 const BRAND = "ZENTO";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 
 function Icon({ size = 18, children, ...props }) {
   return (
@@ -54,41 +57,6 @@ const CheckIcon = (p) => (
   </Icon>
 );
 
-const PRODUCTS = [
-  {
-    name: "Studio Wireless",
-    detail: "Noise-cancelling headphones",
-    price: "$249",
-    oldPrice: "$299",
-    badge: "Bestseller",
-    rating: "4.9",
-  },
-  {
-    name: "Pulse Watch",
-    detail: "Health & fitness tracker",
-    price: "$179",
-    oldPrice: null,
-    badge: "New",
-    rating: "4.8",
-  },
-  {
-    name: "Arc Speaker",
-    detail: "Portable Bluetooth sound",
-    price: "$129",
-    oldPrice: "$159",
-    badge: null,
-    rating: "4.7",
-  },
-  {
-    name: "Lumen Lamp",
-    detail: "Smart ambient lighting",
-    price: "$89",
-    oldPrice: null,
-    badge: "Low stock",
-    rating: "4.8",
-  },
-];
-
 const TESTIMONIALS = [
   {
     quote:
@@ -113,39 +81,159 @@ const TESTIMONIALS = [
   },
 ];
 
+async function fetchJson(url, signal) {
+  const response = await fetch(url, { signal });
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Request failed (" + response.status + ")");
+  }
+
+  return data;
+}
+
+function getPrimaryImage(images) {
+  if (!Array.isArray(images)) return "";
+  return images.find((image) => image.is_primary)?.image_url ?? images[0]?.image_url ?? "";
+}
+
+function formatPrice(price) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number(price) || 0);
+}
+
+function ProductCard({ product, onAdd }) {
+  const [imageFailed, setImageFailed] = React.useState(false);
+
+  return (
+    <article className="hp-card">
+      <div className="hp-card-img" aria-hidden="true">
+        {product.badge && <span className="hp-card-badge">{product.badge}</span>}
+        <Link to={"/products/" + product.product_id} className="hp-card-link">
+          {!imageFailed && product.image ? (
+            <img
+              src={product.image}
+              alt={product.name}
+              loading="lazy"
+              onError={() => setImageFailed(true)}
+            />
+          ) : (
+            <span className="hp-card-placeholder">ZENTO · {product.brand}</span>
+          )}
+        </Link>
+        <button
+          type="button"
+          className="hp-card-quick"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (onAdd) onAdd(product);
+          }}
+        >
+          Add to cart
+        </button>
+      </div>
+      <div className="hp-card-body">
+        <div className="hp-card-rating">
+          <StarIcon size={13} />
+          <span>{product.rating || "4.5"}</span>
+        </div>
+        <h3><Link to={"/products/" + product.product_id}>{product.name}</Link></h3>
+        <p>{product.description || product.detail}</p>
+        <div className="hp-card-foot">
+          <div className="hp-card-price">
+            <span>{formatPrice(product.price)}</span>
+          </div>
+          <Link to={"/products/" + product.product_id} className="hp-card-view">
+            View
+            <ArrowIcon size={14} />
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}
+
 export function HomePage() {
   const [quote, setQuote] = React.useState(0);
+  const [products, setProducts] = React.useState([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState("");
+  const { addItem, openCart } = useCart();
+
+  const handleAddToCart = async (product) => {
+    const res = await addItem(product, 1);
+    if (res.ok) openCart();
+  };
+
+  React.useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadFeaturedProducts() {
+      try {
+        // Fetch products (limit to 4 for homepage)
+        const productData = await fetchJson(API_BASE_URL + "/api/products?limit=4", controller.signal);
+        
+        if (!Array.isArray(productData.result)) {
+          throw new Error("Products response was not in the expected format.");
+        }
+
+        // Fetch images for each product
+        const productsWithImages = await Promise.all(
+          productData.result.slice(0, 4).map(async (product) => {
+            try {
+              const imageData = await fetchJson(
+                API_BASE_URL + "/api/products/" + product.product_id + "/images",
+                controller.signal,
+              );
+              return {
+                ...product,
+                price: Number(product.price),
+                stock_quantity: Number(product.stock_quantity),
+                image: getPrimaryImage(imageData.result),
+                // Derive badge from stock/price
+                badge: product.stock_quantity < 10 ? "Low stock" : product.price > 200 ? "Premium" : "New",
+                rating: "4.5", // Could come from reviews API later
+                detail: product.description,
+              };
+            } catch (imageError) {
+              console.warn("Could not load images for product " + product.product_id + ":", imageError);
+              return {
+                ...product,
+                price: Number(product.price),
+                stock_quantity: Number(product.stock_quantity),
+                image: "",
+                badge: product.stock_quantity < 10 ? "Low stock" : "New",
+                rating: "4.5",
+                detail: product.description,
+              };
+            }
+          }),
+        );
+
+        setProducts(productsWithImages);
+        setError("");
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          console.error("Failed to load featured products:", err);
+          setError("Could not load featured products.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    loadFeaturedProducts();
+    return () => controller.abort();
+  }, []);
 
   return (
     <div className="hp">
-      {/* ─── NAV ─── */}
-      <header className="hp-nav">
-        <a href="/" className="hp-logo">
-          {BRAND}
-          <span className="hp-logo-dot" />
-        </a>
-
-        <nav className="hp-links" aria-label="Main">
-          <a href="#home" className="is-active">
-            Home
-          </a>
-          <Link to="/shop">Shop</Link>
-          <a href="#about">About</a>
-          <a href="#contact">Contact</a>
-        </nav>
-
-        <div className="hp-auth">
-          <a href="/login" className="hp-signin">
-            Sign in
-          </a>
-          <a href="/register" className="hp-signup">
-            Sign up
-            <ArrowIcon size={15} />
-          </a>
-        </div>
-      </header>
-
-      {/* ─── HERO ─── */}
+      {/* HERO */}
       <section className="hp-hero" id="home">
         <div className="hp-hero-content">
           <p className="hp-eyebrow">
@@ -202,12 +290,13 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ─── MARQUEE STRIP ─── */}
+      {/* MARQUEE STRIP */}
       <div className="hp-marquee" aria-hidden="true">
         <div className="hp-marquee-track">
           {Array.from({ length: 2 }).map((_, i) => (
             <div className="hp-marquee-group" key={i}>
               {[
+
                 "Free shipping over $75",
                 "2-year warranty",
                 "30-day returns",
@@ -225,7 +314,7 @@ export function HomePage() {
         </div>
       </div>
 
-      {/* ─── DISCOVER / PRODUCTS ─── */}
+      {/* DISCOVER / PRODUCTS */}
       <section className="hp-discover" id="shop">
         <div className="hp-section-head">
           <p className="hp-section-eyebrow">The collection</p>
@@ -245,38 +334,32 @@ export function HomePage() {
         </div>
 
         <div className="hp-products">
-          {PRODUCTS.map((p) => (
-            <article key={p.name} className="hp-card">
-              <div className="hp-card-img" aria-hidden="true">
-                {p.badge && <span className="hp-card-badge">{p.badge}</span>}
-                <button type="button" className="hp-card-quick">
-                  Add to cart
-                </button>
-              </div>
-              <div className="hp-card-body">
-                <div className="hp-card-rating">
-                  <StarIcon size={13} />
-                  <span>{p.rating}</span>
-                </div>
-                <h3>{p.name}</h3>
-                <p>{p.detail}</p>
-                <div className="hp-card-foot">
-                  <div className="hp-card-price">
-                    <span>{p.price}</span>
-                    {p.oldPrice && <s>{p.oldPrice}</s>}
-                  </div>
-                  <a href="#" className="hp-card-view">
-                    View
-                    <ArrowIcon size={14} />
-                  </a>
-                </div>
-              </div>
-            </article>
-          ))}
+          {loading ? (
+            <div className="hp-loading" role="status" aria-live="polite">
+              <div className="hp-spinner" aria-hidden="true" />
+              <p>Loading featured products…</p>
+            </div>
+          ) : error ? (
+            <div className="hp-error" role="alert">
+              <p>{error}</p>
+            </div>
+          ) : products.length > 0 ? (
+            products.map((product) => (
+              <ProductCard
+                key={product.product_id}
+                product={product}
+                onAdd={handleAddToCart}
+              />
+            ))
+          ) : (
+            <div className="hp-empty">
+              <p>No products to display.</p>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* ─── PROMO BANNER ─── */}
+      {/* PROMO BANNER */}
       <section className="hp-promo" id="about">
         <div className="hp-promo-text">
           <p className="hp-section-eyebrow hp-section-eyebrow--light">
@@ -318,7 +401,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ─── TESTIMONIALS ─── */}
+      {/* TESTIMONIALS */}
       <section className="hp-feedback">
         <div className="hp-section-head">
           <p className="hp-section-eyebrow">Word of mouth</p>
@@ -337,7 +420,7 @@ export function HomePage() {
           </button>
 
           <blockquote className="hp-quote">
-            <span className="hp-quote-mark">“</span>
+            <span className="hp-quote-mark">"</span>
             <p>{TESTIMONIALS[quote].quote}</p>
             <footer>
               <span className="hp-quote-avatar">
@@ -365,7 +448,7 @@ export function HomePage() {
             <button
               key={i}
               type="button"
-              aria-label={`Testimonial ${i + 1}`}
+              aria-label={"Testimonial " + (i + 1)}
               className={i === quote ? "is-active" : ""}
               onClick={() => setQuote(i)}
             />
@@ -373,7 +456,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ─── NEWSLETTER ─── */}
+      {/* NEWSLETTER */}
       <section className="hp-news">
         <div className="hp-news-inner">
           <p className="hp-section-eyebrow hp-section-eyebrow--light">
@@ -398,7 +481,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ─── FOOTER ─── */}
+      {/* FOOTER */}
       <footer className="hp-footer" id="contact">
         <div className="hp-footer-grid">
           <div className="hp-footer-brand">
@@ -412,7 +495,7 @@ export function HomePage() {
             </p>
             <div className="hp-social">
               <a href="#" aria-label="Twitter">
-                𝕏
+                X
               </a>
               <a href="#" aria-label="Instagram">
                 IG

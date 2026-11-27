@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { AuthContext } from "../../auth/context/AuthContext";
 import CartButton from "../../cart/components/CartButton";
 import { useCart } from "../../cart/hooks/useCart";
+import { useWishlist } from "../../wishlist/hooks/useWishlist";
 import "./product-detail.css";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
@@ -112,11 +114,12 @@ function ProductDetailContent({ id }) {
   const [retryKey, setRetryKey] = useState(0);
   const [activeImage, setActiveImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
-  const [isSaved, setIsSaved] = useState(false);
   const [notice, setNotice] = useState("");
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const { addItem, openCart, isAuthenticated } = useCart();
+  const { user } = useContext(AuthContext);
+  const { savedProductIds, loading: wishlistLoading, toggleProduct } = useWishlist(user?.user_id);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -219,6 +222,7 @@ function ProductDetailContent({ id }) {
   }, [id, retryKey]);
 
   const product = loadState.status === "success" ? loadState.product : null;
+  const isSaved = Boolean(product && savedProductIds.includes(String(product.product_id)));
   const relatedProducts = loadState.status === "success" ? loadState.relatedProducts : [];
   const available = Boolean(product && product.status === "ACTIVE" && product.stock_quantity > 0);
 
@@ -246,10 +250,6 @@ function ProductDetailContent({ id }) {
   if (loadState.status === "loading") {
     return (
       <div className="zpd-page">
-        <header className="zpd-header">
-          <Link className="zpd-wordmark" to="/shop">ZENTO<span>.</span></Link>
-          <Link className="zpd-back-link" to="/shop">Back to the collection <ArrowIcon size={15} /></Link>
-        </header>
         <main className="zpd-not-found" role="status">
           <span className="zpd-not-found-mark">Z.</span>
           <p className="zpd-eyebrow">One moment</p>
@@ -263,10 +263,6 @@ function ProductDetailContent({ id }) {
   if (loadState.status === "not-found") {
     return (
       <div className="zpd-page">
-        <header className="zpd-header">
-          <Link className="zpd-wordmark" to="/shop">ZENTO<span>.</span></Link>
-          <Link className="zpd-back-link" to="/shop">Back to the collection <ArrowIcon size={15} /></Link>
-        </header>
         <main className="zpd-not-found">
           <span className="zpd-not-found-mark">Z.</span>
           <p className="zpd-eyebrow">A quiet shelf</p>
@@ -281,10 +277,6 @@ function ProductDetailContent({ id }) {
   if (loadState.status === "error") {
     return (
       <div className="zpd-page">
-        <header className="zpd-header">
-          <Link className="zpd-wordmark" to="/shop">ZENTO<span>.</span></Link>
-          <Link className="zpd-back-link" to="/shop">Back to the collection <ArrowIcon size={15} /></Link>
-        </header>
         <main className="zpd-not-found" role="alert">
           <span className="zpd-not-found-mark">Z.</span>
           <p className="zpd-eyebrow">A connection issue</p>
@@ -330,15 +322,6 @@ function ProductDetailContent({ id }) {
         <i aria-hidden="true" />
         <span>A considered edit, updated gently</span>
       </div>
-
-      <header className="zpd-header">
-        <Link className="zpd-wordmark" to="/shop" aria-label="ZENTO shop">ZENTO<span>.</span></Link>
-        <nav className="zpd-nav" aria-label="Main navigation">
-          <Link to="/shop">Shop</Link>
-          <a href="#product-details">Details</a>
-        </nav>
-        <CartButton className="zpd-bag-button" />
-      </header>
 
       <main>
         <div className="zpd-breadcrumbs" aria-label="Breadcrumb">
@@ -467,9 +450,12 @@ function ProductDetailContent({ id }) {
                 type="button"
                 aria-label={isSaved ? "Remove from wishlist" : "Add to wishlist"}
                 aria-pressed={isSaved}
-                onClick={() => {
-                  setIsSaved((saved) => !saved);
-                  setNotice(isSaved ? "Removed from your local wishlist" : "Saved to your local wishlist");
+                disabled={!product || wishlistLoading}
+                onClick={async () => {
+                  const result = await toggleProduct(product.product_id);
+                  setNotice(result.ok
+                    ? result.isSaved ? "Saved to your wishlist" : "Removed from your wishlist"
+                    : result.message);
                 }}
               >
                 <HeartIcon filled={isSaved} />

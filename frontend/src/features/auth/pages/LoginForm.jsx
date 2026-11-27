@@ -1,7 +1,7 @@
 import { useState, useContext } from "react";
 import "./LoginForm.css";
 import { AuthContext } from "../context/AuthContext";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, Link } from "react-router-dom";
 
 
 //const BRAND = "ZENTO";
@@ -200,7 +200,9 @@ export function LoginForm(props) {
     <div className="lf">
       <aside className="lf-aside">
         <div className="lf-photo" aria-hidden="true" />
-        <p className="lf-logo">{props.BRAND}</p>
+        <Link to="/home" className="lf-logo" style={{ textDecoration: "none", color: "inherit" }}>
+          {props.BRAND || "ZENTO"}
+        </Link>
         <div>
           <p className="lf-eyebrow">Shop smarter</p>
           <h2 className="lf-headline">
@@ -244,10 +246,15 @@ export function LoginForm(props) {
       </aside>
 
       <main className="lf-main">
-        <p className="lf-top">
-          <span>Don't have an account?</span>
-          <a href="/register">Create one</a>
-        </p>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+          <Link to="/shop" style={{ color: "#8b949e", textDecoration: "none", fontSize: "13px", fontWeight: "500" }}>
+            ← Back to shop
+          </Link>
+          <p className="lf-top" style={{ margin: 0 }}>
+            <span>Don't have an account?</span>
+            <Link to="/register">Create one</Link>
+          </p>
+        </div>
 
         <form className="lf-form" onSubmit={handleSubmit}  >
           <h1 className="lf-title">{greeting}</h1>

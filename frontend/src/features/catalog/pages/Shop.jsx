@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import CartButton from "../../cart/components/CartButton";
 import { AuthContext } from "../../auth/context/AuthContext";
 import { useCart } from "../../cart/hooks/useCart";
+import { useWishlist } from "../../wishlist/hooks/useWishlist";
 import "./shop.css";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
@@ -79,7 +80,7 @@ function formatPrice(price) {
   }).format(Number(price));
 }
 
-function ProductCard({ product, isSaved, onToggleSave, onAdd }) {
+function ProductCard({ product, isSaved, wishlistLoading, onToggleSave, onAdd }) {
   const [imageFailed, setImageFailed] = useState(false);
 
   return (
@@ -111,6 +112,7 @@ function ProductCard({ product, isSaved, onToggleSave, onAdd }) {
         <button
           className={`zs-save-button${isSaved ? " is-saved" : ""}`}
           type="button"
+          disabled={wishlistLoading}
           aria-label={`${isSaved ? "Remove" : "Save"} ${product.name} ${isSaved ? "from" : "to"} wishlist`}
           aria-pressed={isSaved}
           onClick={() => onToggleSave(product.product_id)}
@@ -245,6 +247,7 @@ export default function Shop() {
   const [searchParams] = useSearchParams();
   const { addItem, openCart } = useCart();
   const { user } = useContext(AuthContext);
+  const { savedProductIds, loading: wishlistLoading, toggleProduct } = useWishlist(user?.user_id);
   const categoryParam = searchParams.get("category");
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -258,7 +261,6 @@ export default function Shop() {
   const [inStockOnly, setInStockOnly] = useState(false);
   const [maxPrice, setMaxPrice] = useState(null);
   const [sortBy, setSortBy] = useState("featured");
-  const [savedProducts, setSavedProducts] = useState([]);
   const [filterOpen, setFilterOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -417,18 +419,11 @@ export default function Shop() {
     setSearch("");
   };
 
-  const toggleSaved = (productId) => {
-    // TODO(wire): Persist saved products through the wishlist feature when integration is requested.
-    setSavedProducts((current) =>
-      current.includes(productId)
-        ? current.filter((id) => id !== productId)
-        : [...current, productId],
-    );
-    setNotice(
-      savedProducts.includes(productId)
-        ? "Removed from your locally saved pieces"
-        : "Saved locally for another look",
-    );
+  const toggleSaved = async (productId) => {
+    const result = await toggleProduct(productId);
+    setNotice(result.ok
+      ? result.isSaved ? "Saved to your wishlist" : "Removed from your wishlist"
+      : result.message);
   };
 
   const addToBag = async (product) => {
@@ -461,35 +456,6 @@ export default function Shop() {
         <span className="zs-announcement-divider" aria-hidden="true" />
         <span>A considered edit, updated gently</span>
       </div>
-
-      <header className="zs-header">
-        <button
-          className="zs-menu-button"
-          type="button"
-          aria-label={mobileNavOpen ? "Close navigation" : "Open navigation"}
-          aria-expanded={mobileNavOpen}
-          onClick={() => setMobileNavOpen((open) => !open)}
-        >
-          {mobileNavOpen ? <CloseIcon /> : <Icon><path d="M4 7h16M4 12h16M4 17h16" /></Icon>}
-        </button>
-        <Link className="zs-wordmark" to="/shop" aria-label="ZENTO shop home">
-          ZENTO<span>.</span>
-        </Link>
-        <nav
-          className={`zs-primary-nav${mobileNavOpen ? " is-open" : ""}`}
-          aria-label="Main navigation"
-        >
-          <Link to="/home">Home</Link>
-          <Link className="is-current" to="/shop" aria-current="page">Shop</Link>
-          <a href="#the-edit">The edit</a>
-        </nav>
-        <div className="zs-header-actions">
-          <Link className="zs-account-link" to={user ? "/account" : "/login"}>
-            {user ? "Account" : "Sign in"}
-          </Link>
-          <CartButton className="zs-bag-button" />
-        </div>
-      </header>
 
       <main>
         <section className="zs-hero" id="the-edit">
@@ -694,7 +660,8 @@ export default function Shop() {
                     <ProductCard
                       key={product.product_id}
                       product={product}
-                      isSaved={savedProducts.includes(product.product_id)}
+                      isSaved={savedProductIds.includes(String(product.product_id))}
+                      wishlistLoading={wishlistLoading}
                       onToggleSave={toggleSaved}
                       onAdd={addToBag}
                     />

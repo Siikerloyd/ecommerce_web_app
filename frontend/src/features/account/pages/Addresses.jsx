@@ -1,5 +1,5 @@
-﻿import { useContext, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useContext, useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { AuthContext } from "../../auth/context/AuthContext";
 import CartButton from "../../cart/components/CartButton";
 import "./addresses.css";
@@ -208,8 +208,18 @@ function AddressField({
 }
 
 export default function Addresses() {
-  const { user } = useContext(AuthContext);
+  const { user, logout } = useContext(AuthContext);
+  const navigate = useNavigate();
   const ownerId = user?.user_id ?? null;
+
+  async function handleSignOut() {
+    try {
+      await logout();
+      navigate("/login", { replace: true });
+    } catch (err) {
+      console.error("Sign out failed", err);
+    }
+  }
   const [addresses, setAddresses] = useState([]);
   const [formMode, setFormMode] = useState(null);
   const [editingId, setEditingId] = useState(null);
@@ -374,20 +384,8 @@ export default function Addresses() {
       <div className="zab-announcement">
         <span>A considered place for every destination</span>
         <i aria-hidden="true" />
-        <span>Local preview " not saved to your account</span>
+        <span>Saved destinations · your address book</span>
       </div>
-
-      <header className="zab-header">
-        <Link className="zab-wordmark" to="/shop" aria-label="ZENTO, back to shop">
-          ZENTO<span>.</span>
-        </Link>
-        <nav className="zab-header-nav" aria-label="Main navigation">
-          <Link to="/shop">Collection</Link>
-          <Link to="/cart">Your bag</Link>
-          <Link to="/account">Account</Link>
-        </nav>
-        <CartButton className="zab-cart-trigger" />
-      </header>
 
       <main className="zab-main">
         <div className="zab-breadcrumbs">
@@ -421,7 +419,7 @@ export default function Addresses() {
             <p className="zab-sidebar-label">Your account</p>
             <nav className="zab-side-nav">
               <Link to="/account"><span>01</span> Profile</Link>
-              <Link to="/account#orders"><span>02</span> Orders</Link>
+              <Link to="/account/orders"><span>02</span> Orders</Link>
               <Link
                 className="is-active"
                 to="/account/addresses"
@@ -435,12 +433,33 @@ export default function Addresses() {
               <span className="zab-note-dot" aria-hidden="true" />
               <p>
                 <strong>Only your places.</strong>
-                <span>Addresses shown here belong to your signed-in account preview.</span>
+                <span>Addresses shown here belong to your signed-in account.</span>
               </p>
             </div>
             <Link className="zab-back-account" to="/account">
               Back to account <ArrowIcon />
             </Link>
+            <button
+              className="zab-signout"
+              type="button"
+              style={{
+                marginTop: "16px",
+                padding: "8px 12px",
+                background: "transparent",
+                border: "1px solid rgba(255, 255, 255, 0.1)",
+                borderRadius: "4px",
+                color: "#f85149",
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+                fontSize: "12px",
+                fontWeight: "500"
+              }}
+              onClick={handleSignOut}
+            >
+              Sign out <ArrowIcon />
+            </button>
           </aside>
 
           <div className="zab-content">
@@ -459,10 +478,7 @@ export default function Addresses() {
               </button>
             </div>
 
-            <p className="zab-preview-note" role="note">
-              <span aria-hidden="true">i</span>
-              Changes on this page are a local preview only; nothing is written to your account.
-            </p>
+
 
             {notice && <p className="zab-toast" role="status">{notice}</p>}
 

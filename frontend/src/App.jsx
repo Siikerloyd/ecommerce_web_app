@@ -10,39 +10,42 @@ import Checkout from "./features/checkout/pages/Checkout";
 import Account from "./features/account/pages/Account";
 import Addresses from "./features/account/pages/Addresses";
 import Orders from "./features/account/pages/Orders";
+import OrderDetail from "./features/account/pages/OrderDetail";
+import Wishlist from "./features/wishlist/pages/Wishlist";
 import { CartProvider } from "./features/cart/context/CartContext.jsx";
 import MiniCartDrawer from "./features/cart/components/MiniCartDrawer";
+import RootLayout from "./features/navigation/RootLayout";
 
 function App() {
     return (
-        
         <BrowserRouter>
             <CartProvider>
                 <Routes>
-                    <Route path="/" element={<Navigate to="/login" replace />} />
-
-                    <Route
-                        path="/register"
-                        element={<RegisterForm BRAND="ZENTO" />}
-                    />
-
-                    <Route path="/login" element={<LoginForm />} />
-                    <Route path="/shop" element={<Shop />} />
-                    <Route path="/products/:id" element={<ProductDetail />} />
-                    <Route path="/cart" element={<Cart />} />
-
-                    <Route element={<ProtectedRoute />}>
-                        <Route path="/account" element={<Account />} />
-                        <Route path="/account/orders" element={<Orders />} />
-                        <Route path="/account/addresses" element={<Addresses />} />
-                        <Route path="/checkout" element={<Checkout />} />
+                    <Route element={<RootLayout />}>
+                        <Route path="/" element={<Navigate to="/home" replace />} />
                         <Route path="/home" element={<HomePage />} />
+                        <Route path="/shop" element={<Shop />} />
+                        <Route path="/products/:id" element={<ProductDetail />} />
+                        <Route path="/cart" element={<Cart />} />
+
+                        <Route path="/login" element={<LoginForm BRAND="ZENTO" />} />
+                        <Route path="/register" element={<RegisterForm BRAND="ZENTO" />} />
+
+                        <Route element={<ProtectedRoute />}>
+                            <Route path="/account" element={<Account />} />
+                            <Route path="/account/orders" element={<Orders />} />
+                            <Route path="/account/orders/:id" element={<OrderDetail />} />
+                            <Route path="/account/addresses" element={<Addresses />} />
+                            <Route path="/checkout" element={<Checkout />} />
+                            <Route path="/wishlist" element={<Wishlist />} />
+                        </Route>
+
+                        <Route path="*" element={<Navigate to="/home" replace />} />
                     </Route>
                 </Routes>
                 <MiniCartDrawer />
             </CartProvider>
         </BrowserRouter>
-        
     );
 }
 

@@ -304,18 +304,6 @@ export default function Account() {
         <span>Account profile · your details stay up to date</span>
       </div>
 
-      <header className="za-header">
-        <Link className="za-wordmark" to="/shop" aria-label="ZENTO, back to shop">
-          ZENTO<span>.</span>
-        </Link>
-        <nav className="za-header-nav" aria-label="Main navigation">
-          <Link to="/shop">Collection</Link>
-          <Link to="/cart">Your bag</Link>
-          <span aria-current="page">Account</span>
-        </nav>
-        <CartButton className="za-cart-trigger" />
-      </header>
-
       <main className="za-main">
         <div className="za-breadcrumbs">
           <Link to="/shop">Shop</Link>
@@ -347,11 +335,11 @@ export default function Account() {
           <aside className="za-sidebar" aria-label="Account navigation">
             <p className="za-eyebrow">Your account</p>
             <nav className="za-side-nav">
-              <a className="is-active" href="#profile" aria-current="page">
+              <Link className="is-active" to="/account" aria-current="page">
                 <span>01</span> Profile
-              </a>
-              <a href="#orders"><span>02</span> Orders</a>
-              <a href="#addresses"><span>03</span> Addresses</a>
+              </Link>
+              <Link to="/account/orders"><span>02</span> Orders</Link>
+              <Link to="/account/addresses"><span>03</span> Addresses</Link>
               <Link to="/cart"><span>04</span> Shopping bag</Link>
             </nav>
             <div className="za-sidebar-note">
@@ -470,18 +458,18 @@ export default function Account() {
             </section>
 
             <div className="za-shortcuts" aria-label="Account sections">
-              <a className="za-shortcut" href="#orders">
+              <Link className="za-shortcut" to="/account/orders">
                 <span className="za-shortcut-index">02 / HISTORY</span>
                 <strong>Orders</strong>
                 <span className="za-shortcut-copy">Order history and status</span>
                 <ArrowIcon />
-              </a>
-              <a className="za-shortcut" href="#addresses">
+              </Link>
+              <Link className="za-shortcut" to="/account/addresses">
                 <span className="za-shortcut-index">03 / DELIVERY</span>
                 <strong>Addresses</strong>
                 <span className="za-shortcut-copy">Saved delivery destinations</span>
                 <ArrowIcon />
-              </a>
+              </Link>
             </div>
 
             <div className="za-account-data-sections">
