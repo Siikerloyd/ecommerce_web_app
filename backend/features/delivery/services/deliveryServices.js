@@ -100,7 +100,7 @@ exports.getDeliveryAssignedOrders = async (userId) => {
             a.city,
             a.postal_code,
             a.country,
-            a.phone_number,
+            a.phone_number AS address_phone_number,
 
             ot.product_id,
             ot.product_name,

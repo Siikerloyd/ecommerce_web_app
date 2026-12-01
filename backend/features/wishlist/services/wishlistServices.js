@@ -55,17 +55,34 @@ exports.getwishlist = async (userId) => {
     const result = await pool.query(
         `
         SELECT
-            wi.wishlist_item_id,
-            wi.product_id,
-            p.name,
-            p.price,
-            p.stock_quantity,
-            wi.created_at
-        FROM wishlist_items wi
-        JOIN products p
-            ON p.product_id = wi.product_id
-        WHERE wi.user_id = $1
-        ORDER BY wi.created_at DESC
+    wi.wishlist_item_id,
+    wi.product_id,
+    p.sku,
+    p.name,
+    p.price,
+    p.stock_quantity,
+    p.status,
+    b.brand_name AS brand,
+    c.category_name AS category,
+    wi.created_at,
+    (
+        SELECT pi.image_url
+        FROM product_images pi
+        WHERE pi.product_id = p.product_id
+        ORDER BY pi.is_primary IS NULL,
+                 pi.is_primary DESC,
+                 pi.image_id ASC
+        LIMIT 1
+    ) AS image_url
+    FROM wishlist_items wi
+    JOIN products p
+        ON p.product_id = wi.product_id
+    LEFT JOIN brands b
+        ON b.brand_id = p.brand_id
+    LEFT JOIN categories c
+        ON c.category_id = p.category_id
+    WHERE wi.user_id = $1
+    ORDER BY wi.created_at DESC;
         `,
         [userId]
     );
@@ -84,7 +101,7 @@ exports.deleteProductWishlist = async (productId, userId) => {
         `, [userId, productId]
         )
         if (deleted.rowCount === 0) {
-            throw new AppError('product is not in youre wishlist!',404);
+            throw new AppError('product is not in youre wishlist!', 404);
         }
         return deleted.rows[0];
     } catch (error) {

@@ -4,7 +4,6 @@ import { useNavigate, Link } from "react-router-dom";
 import {
   MailIcon,
   PhoneIcon,
-  UserIcon,
   LockIcon,
   EyeIcon,
   EyeOffIcon,
@@ -76,13 +75,6 @@ function validateConfirmPassword(password, confirmPassword) {
   if (password !== confirmPassword) return "Passwords do not match";
   return null;
 }
-function validateRole(value) {
-  const allowedRoles = ["CUSTOMER", "DELIVERY"];
-  if (!allowedRoles.includes(value)) {
-    return "Role must be either CUSTOMER or DELIVERY";
-  }
-  return null;
-}
 
 export function RegisterForm(props) {
   // UI-only state: show/hide password fields and the time-based greeting
@@ -107,7 +99,6 @@ export function RegisterForm(props) {
       email: form.email.value.trim().toLowerCase(), // ← lowercased
       password: form.password.value,
       confirmPassword: form.confirmPassword.value,
-      role: form.role.value,
     };
 
     const errors = {
@@ -117,7 +108,6 @@ export function RegisterForm(props) {
       email: validateEmail(data.email),
       password: validatePassword(data.password),
       confirmPassword: validateConfirmPassword(data.password, data.confirmPassword),
-      role: validateRole(data.role),
     };
 
     const isValid = Object.values(errors).every((error) => error === null);
@@ -143,7 +133,7 @@ export function RegisterForm(props) {
           email: data.email,
           phone_number: data.phoneNumber,
           password: data.password,
-          role: data.role,
+          role: "CUSTOMER",
         }),
       });
 
@@ -241,47 +231,6 @@ export function RegisterForm(props) {
         <form className="lf-form" name="Form" onSubmit={handleSubmit}>
           <h1 className="lf-title">{greeting}</h1>
           <p className="lf-sub">Create your {props.BRAND} account in a minute.</p>
-
-          <fieldset className="lf-fieldset">
-            <legend>I'm signing up as</legend>
-
-            <div className="lf-roles">
-              <label className="lf-role">
-                <input
-                  type="radio"
-                  name="role"
-                  value="CUSTOMER"
-                  defaultChecked
-                  required
-                />
-                <span className="lf-role-body">
-                  <span className="lf-role-icon">
-                    <UserIcon size={18} />
-                  </span>
-                  <span className="lf-role-text">
-                    <strong>Customer</strong>
-                    <span>Shop and order</span>
-                  </span>
-                </span>
-              </label>
-
-              <label className="lf-role">
-                <input type="radio" name="role" value="DELIVERY" required />
-                <span className="lf-role-body">
-                  <span className="lf-role-icon">
-                    <TruckIcon size={18} />
-                  </span>
-                  <span className="lf-role-text">
-                    <strong>Delivery</strong>
-                    <span>Deliver orders</span>
-                  </span>
-                </span>
-              </label>
-              {formErrors.role && (
-                <p className="lf-error">{formErrors.role}</p>
-              )}
-            </div>
-          </fieldset>
 
           <div className="lf-row-2">
             <div className="lf-field">

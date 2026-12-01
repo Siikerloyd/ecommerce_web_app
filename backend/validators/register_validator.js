@@ -50,10 +50,10 @@ const PasswordSchema = z
 
 // User role schema
 const UserRoleSchema = z.enum(
-    ["CUSTOMER", "ADMIN", "DELIVERY"],
+    ["CUSTOMER"],
     {
         errorMap: () => ({
-            message: "Role must be either CUSTOMER, ADMIN, or DELIVERY"
+            message: "Role must be CUSTOMER"
         })
     }
 );
