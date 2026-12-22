@@ -1,0 +1,912 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap");
+
+/* ════════════════════════════════════════════
+   loco_tns — Auth page (.au)
+   Split-screen swapping Register ↔ Login
+   ════════════════════════════════════════════ */
+.au {
+  --bg: #0c0b0a;
+  --bg-2: #141211;
+  --card: #181614;
+  --ink: #f3ece2;
+  --muted: #9a9187;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --gold: #c08a57;
+  --gold-bright: #d9a56f;
+  --gold-ink: #1b1109;
+  --gold-line: rgba(192, 138, 87, 0.45);
+  --gold-wash: rgba(192, 138, 87, 0.12);
+  --red: #d95248;
+  --red-bg: rgba(179, 38, 30, 0.1);
+  --red-border: rgba(179, 38, 30, 0.48);
+  --weave-red: #7d1713;
+  --cream: #efe4d2;
+  --display: "Outfit", "Inter", sans-serif;
+
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Inter", system-ui, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+.au *,
+.au *::before,
+.au *::after {
+  box-sizing: border-box;
+}
+
+.au a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.au button,
+.au input {
+  font: inherit;
+  color: inherit;
+}
+
+.au h1,
+.au h2,
+.au p {
+  margin: 0;
+}
+
+.au ::selection {
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+.au :focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+
+.au .au-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ─── SIMPLIFIED AUTH HEADER ─── */
+.au .au-header {
+  position: relative;
+  z-index: 20;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.au .au-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 40px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.72rem;
+  color: var(--ink);
+}
+
+.au .au-topbar-left,
+.au .au-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.au .au-topbar p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.au .au-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--line-strong);
+}
+
+.au .au-topbar-right {
+  gap: 14px;
+  color: var(--muted);
+}
+
+.au .au-topbar-right a {
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  transition: color 0.2s ease;
+}
+
+.au .au-topbar-right a:hover {
+  color: var(--gold-bright);
+}
+
+.au .au-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 40px;
+}
+
+.au .au-logo {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink);
+}
+
+.au .au-logo-img {
+  display: block;
+  height: 36px;
+  width: auto;
+  object-fit: contain;
+}
+
+.au .au-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.au .au-back:hover {
+  color: var(--gold-bright);
+}
+
+/* ─── SPLIT STAGE & SWAP TRANSFORMS ─── */
+.au .au-split {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: calc(100vh - 96px);
+  overflow: hidden;
+  background: var(--bg-2);
+}
+
+.au .au-media,
+.au .au-form-panel {
+  min-width: 0;
+  transition:
+    transform 0.75s cubic-bezier(0.65, 0, 0.35, 1),
+    background-position 0.75s cubic-bezier(0.65, 0, 0.35, 1);
+  will-change: transform;
+}
+
+/* Register mode: media on left (col 1), form on right (col 2) */
+.au[data-mode="register"] .au-media,
+.au[data-mode="register"] .au-form-panel {
+  transform: translateX(0);
+}
+
+/* Login mode: panels swap places smoothly via transform only */
+.au[data-mode="login"] .au-media {
+  transform: translateX(100%);
+  background-position: 62% 48%;
+}
+
+.au[data-mode="login"] .au-form-panel {
+  transform: translateX(-100%);
+}
+
+/* ─── IMAGE PANEL ─── */
+.au .au-media {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 540px;
+  background-color: var(--bg);
+  background-size: cover;
+  background-position: 42% 48%;
+  overflow: hidden;
+}
+
+/* Vertical woven bands on both outer edges crossfade smoothly during swap */
+.au .au-media::before,
+.au .au-media::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 56px;
+  z-index: 3;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='112' viewBox='0 0 56 112'%3E%3Crect width='56' height='112' fill='%237d1713'/%3E%3Crect width='6' height='112' fill='%23141210'/%3E%3Crect x='6' width='3' height='112' fill='%23efe4d2'/%3E%3Crect x='47' width='3' height='112' fill='%23efe4d2'/%3E%3Crect x='50' width='6' height='112' fill='%23141210'/%3E%3Cg fill='%23141210' stroke='%23efe4d2' stroke-width='2'%3E%3Cpolygon points='28,4 46,28 28,52 10,28'/%3E%3Cpolygon points='28,60 46,84 28,108 10,84'/%3E%3C/g%3E%3Cg fill='%23c08a57'%3E%3Cpolygon points='28,16 36,28 28,40 20,28'/%3E%3Cpolygon points='28,72 36,84 28,96 20,84'/%3E%3C/g%3E%3Cg fill='%23efe4d2'%3E%3Ccircle cx='28' cy='56' r='3'/%3E%3Ccircle cx='28' cy='0' r='3'/%3E%3Ccircle cx='28' cy='112' r='3'/%3E%3C/g%3E%3C/svg%3E")
+    0 0 / 56px 112px repeat-y;
+  pointer-events: none;
+  transition:
+    opacity 0.55s ease,
+    transform 0.65s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.au .au-media::before {
+  left: 0;
+  box-shadow: 6px 0 18px rgba(0, 0, 0, 0.55);
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.au .au-media::after {
+  right: 0;
+  box-shadow: -6px 0 18px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transform: translateX(18px);
+}
+
+.au[data-mode="login"] .au-media::before {
+  opacity: 0;
+  transform: translateX(-18px);
+}
+
+.au[data-mode="login"] .au-media::after {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Readability scrim at bottom only */
+.au .au-media-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(12, 11, 10, 0.08) 0%,
+    rgba(12, 11, 10, 0.16) 46%,
+    rgba(12, 11, 10, 0.86) 80%,
+    rgba(12, 11, 10, 0.96) 100%
+  );
+  pointer-events: none;
+}
+
+.au .au-media-stack {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  padding: 44px 48px 48px 88px;
+  transition: padding 0.65s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.au[data-mode="login"] .au-media-stack {
+  padding: 44px 88px 48px 48px;
+}
+
+.au .au-media-copy {
+  grid-area: 1 / 1;
+  max-width: 440px;
+  opacity: 0;
+  transform: translateY(10px);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.25s ease 0s,
+    transform 0.25s ease 0s,
+    visibility 0s linear 0.25s;
+}
+
+.au .au-media-copy.is-active {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 0.35s ease 0.22s,
+    transform 0.35s ease 0.22s,
+    visibility 0s linear 0s;
+}
+
+.au .au-media-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  color: var(--gold-bright);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.au .au-media-copy h2 {
+  margin-bottom: 12px;
+  font-family: var(--display);
+  font-size: clamp(2.1rem, 3.6vw, 3.2rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: var(--cream);
+}
+
+.au .au-media-text {
+  color: rgba(243, 236, 226, 0.82);
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+
+/* ─── FORM PANEL ─── */
+.au .au-form-panel {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 36px 40px;
+  background: var(--bg-2);
+}
+
+.au .au-form-stack {
+  display: grid;
+  width: 100%;
+  max-width: 396px;
+}
+
+.au .au-form-slot {
+  grid-area: 1 / 1;
+  align-self: center;
+  opacity: 0;
+  transform: translateY(10px);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.25s ease 0s,
+    transform 0.25s ease 0s,
+    visibility 0s linear 0.25s;
+}
+
+.au .au-form-slot.is-active {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 0.35s ease 0.22s,
+    transform 0.35s ease 0.22s,
+    visibility 0s linear 0s;
+}
+
+/* ─── FORM ELEMENTS ─── */
+.au .au-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.au .au-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gold);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.au .au-title {
+  margin-top: -6px;
+  font-family: var(--display);
+  font-size: clamp(2rem, 3vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--cream);
+}
+
+.au .au-sub {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.au .au-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 10px;
+}
+
+.au .au-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.au .au-field label {
+  color: var(--cream);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.au .au-input {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--muted);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.au .au-input:focus-within {
+  border-color: var(--gold);
+  background: #1d1a17;
+}
+
+.au .au-input.has-error {
+  border-color: var(--red);
+}
+
+.au .au-input .au-lead {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.au .au-input:focus-within .au-lead {
+  color: var(--gold);
+}
+
+.au .au-input input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.88rem;
+  outline: 0;
+}
+
+.au .au-input input::placeholder {
+  color: var(--muted);
+  opacity: 0.85;
+}
+
+/* Tunisia +216 phone prefix */
+.au .au-input--phone {
+  padding-left: 0;
+  gap: 0;
+}
+
+.au .au-phone-prefix {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 100%;
+  padding: 0 11px;
+  margin-right: 10px;
+  border-right: 1px solid var(--line-strong);
+  color: var(--cream);
+  font-size: 0.84rem;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.au .au-flag {
+  display: block;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.au .au-eye {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.18s ease;
+}
+
+.au .au-eye:hover {
+  color: var(--gold-bright);
+}
+
+.au .au-hint {
+  margin-top: -6px;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.au .au-error {
+  color: #f0827a;
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.au .au-error--tight {
+  margin-top: -6px;
+}
+
+.au .au-error--box {
+  padding: 10px 12px;
+  border: 1px solid var(--red-border);
+  border-radius: 8px;
+  background: var(--red-bg);
+}
+
+.au .au-success {
+  padding: 10px 12px;
+  border: 1px solid var(--gold-line);
+  border-radius: 8px;
+  background: var(--gold-wash);
+  color: var(--cream);
+  font-size: 0.82rem;
+}
+
+.au .au-info {
+  padding: 8px 12px;
+  border: 1px solid var(--gold-line);
+  border-radius: 8px;
+  background: var(--gold-wash);
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.au .au-terms-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.au .au-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.au .au-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.au .au-check input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--gold);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.au .au-check a {
+  color: var(--cream);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.au .au-check a:hover {
+  color: var(--gold-bright);
+}
+
+.au .au-forgot {
+  color: var(--gold-bright);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.au .au-forgot:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Primary gold CTA */
+.au .au-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 46px;
+  margin-top: 4px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--gold);
+  color: var(--gold-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.au .au-submit:hover:not(:disabled) {
+  background: var(--gold-bright);
+  transform: translateY(-1px);
+}
+
+.au .au-submit:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.au .au-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(27, 17, 9, 0.28);
+  border-top-color: var(--gold-ink);
+  border-radius: 50%;
+  animation: au-spin 0.8s linear infinite;
+}
+
+@keyframes au-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* OR divider */
+.au .au-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0;
+  color: var(--muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.au .au-divider span {
+  flex: 1;
+  height: 1px;
+  background: var(--line-strong);
+}
+
+.au .au-divider em {
+  font-style: normal;
+}
+
+/* Outline Google button */
+.au .au-google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--cream);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.au .au-google:hover {
+  border-color: var(--gold);
+  background: var(--card);
+}
+
+/* Toggle link */
+.au .au-switch {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.au .au-switch-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold-bright);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.18s ease;
+}
+
+.au .au-switch-btn:hover:not(:disabled) {
+  color: var(--cream);
+}
+
+.au .au-switch-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 960px) {
+  .au .au-topbar,
+  .au .au-nav {
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+
+  .au .au-media-stack {
+    padding: 36px 28px 36px 76px;
+  }
+
+  .au[data-mode="login"] .au-media-stack {
+    padding: 36px 76px 36px 28px;
+  }
+
+  .au .au-form-panel {
+    padding: 28px 24px;
+  }
+}
+
+@media (max-width: 800px) {
+  .au .au-topbar {
+    padding: 8px 18px;
+  }
+
+  .au .au-topbar-left p:last-child,
+  .au .au-sep,
+  .au .au-topbar-right span {
+    display: none;
+  }
+
+  .au .au-nav {
+    padding: 12px 18px;
+  }
+
+  .au .au-logo-img {
+    height: 30px;
+  }
+
+  .au .au-split {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .au .au-media,
+  .au .au-form-panel {
+    transform: none !important;
+    transition: none;
+  }
+
+  .au .au-media {
+    min-height: 196px;
+    background-position: center 55%;
+  }
+
+  /* Horizontal woven band across top edge of mobile banner */
+  .au .au-media::before,
+  .au[data-mode="login"] .au-media::before {
+    inset: 0 0 auto 0;
+    width: 100%;
+    height: 16px;
+    opacity: 1;
+    transform: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='16' viewBox='0 0 64 16'%3E%3Crect width='64' height='16' fill='%237d1713'/%3E%3Crect width='64' height='2' fill='%23141210'/%3E%3Crect y='2' width='64' height='1' fill='%23efe4d2'/%3E%3Crect y='13' width='64' height='1' fill='%23efe4d2'/%3E%3Crect y='14' width='64' height='2' fill='%23141210'/%3E%3Cpolygon points='16,2.8 29,8 16,13.2 3,8' fill='%23141210' stroke='%23efe4d2' stroke-width='1.1'/%3E%3Cpolygon points='16,5.2 22,8 16,10.8 10,8' fill='%23c08a57'/%3E%3Cpolygon points='48,2.8 61,8 48,13.2 35,8' fill='%23141210' stroke='%23efe4d2' stroke-width='1.1'/%3E%3Cpolygon points='48,5.2 54,8 48,10.8 42,8' fill='%23c08a57'/%3E%3C/svg%3E")
+      0 0 / 64px 16px repeat-x;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  }
+
+  .au .au-media::after,
+  .au[data-mode="login"] .au-media::after {
+    display: none;
+  }
+
+  .au .au-media-stack,
+  .au[data-mode="login"] .au-media-stack {
+    padding: 34px 20px 20px;
+  }
+
+  .au .au-media-copy h2 {
+    font-size: 1.75rem;
+    margin-bottom: 6px;
+  }
+
+  .au .au-media-text {
+    font-size: 0.84rem;
+  }
+
+  .au .au-form-panel {
+    padding: 28px 20px 40px;
+  }
+
+  .au .au-form-stack {
+    max-width: 420px;
+  }
+
+  .au .au-form-slot.is-active {
+    transition: opacity 0.28s ease 0.08s, transform 0.28s ease 0.08s, visibility 0s linear 0s;
+  }
+}
+
+@media (max-width: 460px) {
+  .au .au-row-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .au .au-form-panel {
+    padding: 24px 16px 36px;
+  }
+
+  .au .au-back {
+    font-size: 0.78rem;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 360px) {
+  .au .au-topbar {
+    padding: 7px 14px;
+    font-size: 0.68rem;
+  }
+
+  .au .au-nav {
+    padding: 10px 14px;
+  }
+
+  .au .au-form-panel {
+    padding: 20px 14px 32px;
+  }
+}
+
+/* ─── REDUCED MOTION ─── */
+@media (prefers-reduced-motion: reduce) {
+  .au .au-media,
+  .au .au-form-panel,
+  .au .au-media::before,
+  .au .au-media::after,
+  .au .au-media-stack {
+    transition: none !important;
+  }
+
+  .au .au-media-copy,
+  .au .au-form-slot {
+    transform: none !important;
+    transition:
+      opacity 0.25s ease 0s,
+      visibility 0s linear 0.25s !important;
+  }
+
+  .au .au-media-copy.is-active,
+  .au .au-form-slot.is-active {
+    transform: none !important;
+    transition:
+      opacity 0.32s ease 0.08s,
+      visibility 0s linear 0s !important;
+  }
+
+  .au .au-spinner {
+    animation: none !important;
+  }
+
+  .au .au-submit,
+  .au .au-google,
+  .au .au-input,
+  .au .au-eye {
+    transition: none !important;
+  }
+}

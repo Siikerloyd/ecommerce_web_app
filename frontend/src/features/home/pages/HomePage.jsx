@@ -1,94 +1,72 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { useCart } from "../../cart/hooks/useCart";
 import "./HomePage.css";
 
-const BRAND = "ZENTO";
-
+const BRAND = "loco_tns";
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 
+/* Put hero-1.jpg and hero-2.jpg in your Vite /public/images folder */
+const HERO_IMAGES = ["/images/hero-1.jpg", "/images/hero-2.jpg", "/images/hero-1.jpg"];
+const STORY_IMAGE = "/images/hero-2.jpg";
+
+/* Next drop date: change this to your real drop */
+const DROP_DATE = new Date("2027-01-15T18:00:00");
+
+/* ───────────── icons ───────────── */
 function Icon({ size = 18, children, ...props }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
       {children}
     </svg>
   );
 }
+const ChevronRight = (p) => <Icon {...p}><path d="m9 6 6 6-6 6" /></Icon>;
+const ChevronLeft = (p) => <Icon {...p}><path d="m15 6-6 6 6 6" /></Icon>;
+const TruckIcon = (p) => <Icon {...p}><path d="M2 6h11v10H2zM13 9h4l3 3v4h-7" /><circle cx="6.5" cy="17.5" r="1.5" /><circle cx="16.5" cy="17.5" r="1.5" /></Icon>;
+const StarIcon = (p) => <Icon {...p}><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3.5 3.5M15.5 15.5 19 19M19 5l-3.5 3.5M8.5 15.5 5 19" /></Icon>;
+const DiamondIcon = (p) => <Icon {...p}><path d="M12 3 21 12 12 21 3 12z" /></Icon>;
+const GemIcon = (p) => <Icon {...p}><path d="M6 4h12l4 6-10 11L2 10z" /><path d="M2 10h20M9 4l-2 6 5 11 5-11-2-6" /></Icon>;
+const ShieldIcon = (p) => <Icon {...p}><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" /><path d="m8.5 12 2.5 2.5L16 9.5" /></Icon>;
+const WeaveIcon = (p) => <Icon {...p}><path d="M4 4l16 16M4 12l8 8M12 4l8 8M20 4 4 20M12 4 4 12M20 12l-8 8" /></Icon>;
+const DropIcon = (p) => <Icon {...p}><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z" /></Icon>;
+const InstagramIcon = (p) => <Icon {...p}><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.3" cy="6.7" r="0.6" fill="currentColor" /></Icon>;
+const TiktokIcon = (p) => <Icon {...p}><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5" /><path d="M14 3c.4 2.4 2 4 4.5 4.2" /></Icon>;
+const YoutubeIcon = (p) => <Icon {...p}><rect x="2.5" y="5.5" width="19" height="13" rx="4" /><path d="m10 9.5 5 2.5-5 2.5z" fill="currentColor" /></Icon>;
+const TimerIcon = (p) => <Icon {...p}><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></Icon>;
 
-const ArrowIcon = (p) => (
-  <Icon {...p}>
-    <path d="M5 12h14" />
-    <path d="m12 5 7 7-7 7" />
-  </Icon>
-);
-
-const ChevronLeft = (p) => (
-  <Icon {...p}>
-    <path d="m15 18-6-6 6-6" />
-  </Icon>
-);
-
-const ChevronRight = (p) => (
-  <Icon {...p}>
-    <path d="m9 18 6-6-6-6" />
-  </Icon>
-);
-
-const StarIcon = (p) => (
-  <Icon {...p} fill="currentColor" strokeWidth={0}>
-    <path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.2 5.8 20.9l1.6-7L2 9.2l7.1-.6L12 2z" />
-  </Icon>
-);
-
-const CheckIcon = (p) => (
-  <Icon {...p}>
-    <path d="M20 6 9 17l-5-5" />
-  </Icon>
-);
-
-const TESTIMONIALS = [
-  {
-    quote:
-      "Clean packaging, fast shipping, and the Studio Wireless actually deliver the sound quality they promise. Finally a store that doesn't oversell.",
-    name: "Jonny Thomas",
-    role: "Product designer",
-    initials: "JT",
-  },
-  {
-    quote:
-      "Ordered the Pulse Watch on a Monday, it was on my wrist by Wednesday. The unboxing alone felt like a premium experience.",
-    name: "Amara Chen",
-    role: "Fitness coach",
-    initials: "AC",
-  },
-  {
-    quote:
-      "I've bought from a dozen tech stores. ZENTO is the first one where the product photos match what actually arrives.",
-    name: "Diego Ramos",
-    role: "Audio engineer",
-    initials: "DR",
-  },
+/* ───────────── static content ───────────── */
+const SLIDES = [
+  { eyebrow: "Tunisian heritage. Street ready.", title: BRAND, sub: ["More than sneakers.", "A piece of our culture."] },
+  { eyebrow: "Limited drop. Handwoven textiles.", title: "Kilim Low", sub: ["Rug weaving meets the street.", "Made in small batches."] },
+  { eyebrow: "Members early access.", title: "Join the drop", sub: ["First to know. First to wear.", "Strictly limited releases."] },
 ];
 
+const FEATURES = [
+  { icon: GemIcon, label: "Premium Quality" },
+  { icon: StarIcon, label: "Tunisian Inspired" },
+  { icon: TruckIcon, label: "Fast Delivery" },
+  { icon: ShieldIcon, label: "Secure Payment" },
+];
+
+const PERKS = [
+  { icon: WeaveIcon, title: "Handwoven Textiles", text: "Authentic Tunisian craftsmanship" },
+  { icon: DropIcon, title: "Small-Batch Drops", text: "Limited production runs" },
+  { icon: TruckIcon, title: "Cash on Delivery", text: "Free delivery across Tunisia" },
+];
+
+const FOOTER_COLS = [
+  { title: "Shop", links: ["All Sneakers", "Accessories", "Gift Cards", "Size Guide"] },
+  { title: "About", links: ["Our Story", "Heritage", "Artisans", "Sustainability"] },
+  { title: "Help", links: ["Shipping & Delivery", "Returns", "Cash on Delivery", "FAQs"] },
+  { title: "Contact", links: ["Support", "Press", "Wholesale", "Tunis Store"] },
+];
+
+/* ───────────── data helpers (unchanged) ───────────── */
 async function fetchJson(url, signal) {
   const response = await fetch(url, { signal });
   const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || "Request failed (" + response.status + ")");
-  }
-
+  if (!response.ok) throw new Error(data.message || "Request failed (" + response.status + ")");
   return data;
 }
 
@@ -98,119 +76,93 @@ function getPrimaryImage(images) {
 }
 
 function formatPrice(price) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(Number(price) || 0);
+  return Math.round(Number(price) || 0) + " TND";
 }
 
-function ProductCard({ product, onAdd }) {
+const pad = (n) => String(n).padStart(2, "0");
+
+function useCountdown(target) {
+  const calc = () => Math.max(0, target.getTime() - Date.now());
+  const [ms, setMs] = React.useState(calc);
+  React.useEffect(() => {
+    const id = setInterval(() => setMs(calc()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const s = Math.floor(ms / 1000);
+  return [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60];
+}
+
+/* ───────────── header ───────────── */
+function Logo() {
+  return (
+    <Link to="/" className="hp-logo" aria-label={BRAND + " home"}>
+      <img className="hp-logo-img" src="/images/loco-logo.png" alt={BRAND} />
+    </Link>
+  );
+}
+
+/* ───────────── product card ───────────── */
+function ProductCard({ product }) {
   const [imageFailed, setImageFailed] = React.useState(false);
+  const soldOut = Number(product.stock_quantity) <= 0;
 
   return (
     <article className="hp-card">
-      <div className="hp-card-img" aria-hidden="true">
-        {product.badge && <span className="hp-card-badge">{product.badge}</span>}
-        <Link to={"/products/" + product.product_id} className="hp-card-link">
-          {!imageFailed && product.image ? (
-            <img
-              src={product.image}
-              alt={product.name}
-              loading="lazy"
-              onError={() => setImageFailed(true)}
-            />
-          ) : (
-            <span className="hp-card-placeholder">ZENTO · {product.brand}</span>
-          )}
-        </Link>
-        <button
-          type="button"
-          className="hp-card-quick"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (onAdd) onAdd(product);
-          }}
-        >
-          Add to cart
-        </button>
-      </div>
+      <Link to={"/products/" + product.product_id} className="hp-card-img">
+        <span className={"hp-card-badge" + (soldOut ? " is-sold" : "")}>{soldOut ? "Sold Out" : "New"}</span>
+        {!imageFailed && product.image ? (
+          <img src={product.image} alt={product.name} loading="lazy" onError={() => setImageFailed(true)} />
+        ) : (
+          <span className="hp-card-placeholder">{BRAND}</span>
+        )}
+      </Link>
       <div className="hp-card-body">
-        <div className="hp-card-rating">
-          <StarIcon size={13} />
-          <span>{product.rating || "4.5"}</span>
-        </div>
         <h3><Link to={"/products/" + product.product_id}>{product.name}</Link></h3>
-        <p>{product.description || product.detail}</p>
-        <div className="hp-card-foot">
-          <div className="hp-card-price">
-            <span>{formatPrice(product.price)}</span>
-          </div>
-          <Link to={"/products/" + product.product_id} className="hp-card-view">
-            View
-            <ArrowIcon size={14} />
-          </Link>
-        </div>
+        <p className="hp-card-price">{formatPrice(product.price)}</p>
+        {soldOut ? (
+          <span className="hp-btn-outline is-disabled" aria-disabled="true">Sold out</span>
+        ) : (
+          <Link to={"/products/" + product.product_id} className="hp-btn-outline">Shop now</Link>
+        )}
       </div>
     </article>
   );
 }
 
 export function HomePage() {
-  const [quote, setQuote] = React.useState(0);
+  const [slide, setSlide] = React.useState(0);
   const [products, setProducts] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState("");
-  const { addItem, openCart } = useCart();
-
-  const handleAddToCart = async (product) => {
-    const res = await addItem(product, 1);
-    if (res.ok) openCart();
-  };
+  const [d, h, m, s] = useCountdown(DROP_DATE);
 
   React.useEffect(() => {
     const controller = new AbortController();
 
     async function loadFeaturedProducts() {
       try {
-        // Fetch products (limit to 4 for homepage)
         const productData = await fetchJson(API_BASE_URL + "/api/products?limit=4", controller.signal);
-        
         if (!Array.isArray(productData.result)) {
           throw new Error("Products response was not in the expected format.");
         }
 
-        // Fetch images for each product
         const productsWithImages = await Promise.all(
           productData.result.slice(0, 4).map(async (product) => {
+            const base = {
+              ...product,
+              price: Number(product.price),
+              stock_quantity: Number(product.stock_quantity),
+              detail: product.description,
+            };
             try {
               const imageData = await fetchJson(
                 API_BASE_URL + "/api/products/" + product.product_id + "/images",
                 controller.signal,
               );
-              return {
-                ...product,
-                price: Number(product.price),
-                stock_quantity: Number(product.stock_quantity),
-                image: getPrimaryImage(imageData.result),
-                // Derive badge from stock/price
-                badge: product.stock_quantity < 10 ? "Low stock" : product.price > 200 ? "Premium" : "New",
-                rating: "4.5", // Could come from reviews API later
-                detail: product.description,
-              };
+              return { ...base, image: getPrimaryImage(imageData.result) };
             } catch (imageError) {
               console.warn("Could not load images for product " + product.product_id + ":", imageError);
-              return {
-                ...product,
-                price: Number(product.price),
-                stock_quantity: Number(product.stock_quantity),
-                image: "",
-                badge: product.stock_quantity < 10 ? "Low stock" : "New",
-                rating: "4.5",
-                detail: product.description,
-              };
+              return { ...base, image: "" };
             }
           }),
         );
@@ -231,106 +183,79 @@ export function HomePage() {
     return () => controller.abort();
   }, []);
 
+  const current = SLIDES[slide];
+  const prev = () => setSlide((v) => (v - 1 + SLIDES.length) % SLIDES.length);
+  const next = () => setSlide((v) => (v + 1) % SLIDES.length);
+
   return (
     <div className="hp">
       {/* HERO */}
-      <section className="hp-hero" id="home">
-        <div className="hp-hero-content">
-          <p className="hp-eyebrow">
-            <span className="hp-eyebrow-line" />
-            Premium electronics
-          </p>
-          <h1 className="hp-headline">
-            Tech that earns
-            <br />
-            its place <em>on your desk.</em>
-          </h1>
-          <p className="hp-sub">
-            From studio-grade headphones to everyday essentials — {BRAND} curates
-            electronics that last, priced without the markup theater.
-          </p>
+      <section className="hp-hero" id="home" style={{ "--hero-img": "url(" + HERO_IMAGES[slide] + ")" }}>
+        <button type="button" className="hp-arrow hp-arrow--l" aria-label="Previous slide" onClick={prev}>
+          <ChevronLeft size={24} />
+        </button>
 
-          <div className="hp-hero-actions">
-            <Link to="/shop" className="hp-cta">
-              Shop the collection
-              <ArrowIcon size={18} />
-            </Link>
-            <a href="#about" className="hp-cta-ghost">
-              Our story
-            </a>
-          </div>
-
-          <div className="hp-hero-stats">
-            <div>
-              <strong>120+</strong>
-              <span>Curated products</span>
-            </div>
-            <div>
-              <strong>38k</strong>
-              <span>Happy customers</span>
-            </div>
-            <div>
-              <strong>4.9</strong>
-              <span>Average rating</span>
-            </div>
-          </div>
+        <div className="hp-hero-content" key={slide}>
+          <p className="hp-eyebrow">{current.eyebrow}<span aria-hidden="true" /></p>
+          <h1 className="hp-headline">{current.title}</h1>
+          <p className="hp-sub">{current.sub[0]}<br />{current.sub[1]}</p>
+          <Link to="/shop" className="hp-cta">Shop the drop <ChevronRight size={18} /></Link>
         </div>
 
-        {/* Decorative product area — replace with real image later */}
-        <div className="hp-hero-visual" aria-hidden="true">
-          <div className="hp-hero-card hp-hero-card--price">
-            <span>Studio Wireless</span>
-            <strong>$249</strong>
-          </div>
-          <div className="hp-hero-card hp-hero-card--rating">
-            <StarIcon size={14} />
-            <strong>4.9</strong>
-            <span>2,140 reviews</span>
+        <button type="button" className="hp-arrow hp-arrow--r" aria-label="Next slide" onClick={next}>
+          <ChevronRight size={24} />
+        </button>
+
+        <div className="hp-hero-count">
+          <strong>{pad(slide + 1)}</strong> / {pad(SLIDES.length)}<i aria-hidden="true" />
+        </div>
+
+        <div className="hp-dots" role="tablist" aria-label="Slides">
+          {SLIDES.map((_, i) => (
+            <button key={i} type="button" role="tab" aria-selected={i === slide}
+              aria-label={"Slide " + (i + 1)} className={i === slide ? "is-on" : ""} onClick={() => setSlide(i)} />
+          ))}
+        </div>
+
+        <div className="hp-countdown" role="timer">
+          <TimerIcon size={38} />
+          <div>
+            <span>New drop in</span>
+            <strong>{pad(d)} : {pad(h)} : {pad(m)} : {pad(s)}</strong>
           </div>
         </div>
       </section>
 
-      {/* MARQUEE STRIP */}
-      <div className="hp-marquee" aria-hidden="true">
-        <div className="hp-marquee-track">
-          {Array.from({ length: 2 }).map((_, i) => (
-            <div className="hp-marquee-group" key={i}>
-              {[
+      {/* FEATURE STRIP */}
+      <section className="hp-strip" aria-label="Why loco_tns">
+        {FEATURES.map((f) => (
+          <div key={f.label} className="hp-strip-item">
+            <f.icon size={34} strokeWidth={1.25} />
+            <span>{f.label}</span>
+          </div>
+        ))}
+      </section>
 
-                "Free shipping over $75",
-                "2-year warranty",
-                "30-day returns",
-                "24/7 human support",
-                "Carbon-neutral delivery",
-                "Price-match promise",
-              ].map((t) => (
-                <span key={t}>
-                  <StarIcon size={11} />
-                  {t}
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* DISCOVER / PRODUCTS */}
-      <section className="hp-discover" id="shop">
-        <div className="hp-section-head">
-          <p className="hp-section-eyebrow">The collection</p>
-          <h2>Discover the best gear</h2>
+      {/* OUR STORY */}
+      <section className="hp-story" id="about">
+        <div className="hp-story-img" aria-hidden="true" style={{ backgroundImage: "url(" + HERO_IMAGES[0] + ")" }} />
+        <div className="hp-story-text">
+          <p className="hp-label"><WeaveIcon size={28} strokeWidth={1.25} /> Our story</p>
+          <h2>Rooted in Tunisia,<br />Made for the Streets.</h2>
           <p>
-            Curated tech that actually lasts. No fluff — just the products we
-            stand behind.
+            {BRAND} blends traditional Tunisian weaving with modern streetwear,
+            creating unique sneakers that carry our heritage forward.
           </p>
+          <Link to="/shop" className="hp-btn-ghost">Discover more <ChevronRight size={16} /></Link>
         </div>
+      </section>
 
-        <div className="hp-category-row">
-          {["All", "Audio", "Wearables", "Smart home", "Accessories"].map((c, i) => (
-            <button key={c} type="button" className={i === 0 ? "is-active" : ""}>
-              {c}
-            </button>
-          ))}
+      {/* FEATURED COLLECTION */}
+      <section className="hp-featured" id="shop">
+        <div className="hp-section-title">
+          <span className="hp-rule" aria-hidden="true" />
+          <h2><DiamondIcon size={12} /> Featured collection <DiamondIcon size={12} /></h2>
+          <span className="hp-rule" aria-hidden="true" />
         </div>
 
         <div className="hp-products">
@@ -340,205 +265,76 @@ export function HomePage() {
               <p>Loading featured products…</p>
             </div>
           ) : error ? (
-            <div className="hp-error" role="alert">
-              <p>{error}</p>
-            </div>
+            <div className="hp-error" role="alert"><p>{error}</p></div>
           ) : products.length > 0 ? (
-            products.map((product) => (
-              <ProductCard
-                key={product.product_id}
-                product={product}
-                onAdd={handleAddToCart}
-              />
-            ))
+            products.map((product) => <ProductCard key={product.product_id} product={product} />)
           ) : (
-            <div className="hp-empty">
-              <p>No products to display.</p>
-            </div>
+            <div className="hp-empty"><p>No products to display.</p></div>
           )}
         </div>
       </section>
 
-      {/* PROMO BANNER */}
-      <section className="hp-promo" id="about">
-        <div className="hp-promo-text">
-          <p className="hp-section-eyebrow hp-section-eyebrow--light">
-            Members only
-          </p>
-          <h2>
-            Get a chance to
-            <br />
-            <em>own the best</em>
-          </h2>
+      {/* EVERY PAIR TELLS A STORY */}
+      <section className="hp-tell">
+        <div className="hp-tell-img" aria-hidden="true" style={{ backgroundImage: "url(" + STORY_IMAGE + ")" }} />
+        <div className="hp-tell-text">
+          <p className="hp-eyebrow hp-eyebrow--plain">Limited craftsmanship</p>
+          <h2>Every Pair Tells a Story</h2>
           <p>
-            Limited drops, early access, and exclusive bundles — only for members
-            of {BRAND}.
+            Each sneaker is handcrafted in Tunisia, merging generations of traditional rug weaving
+            with contemporary streetwear aesthetics. Strictly limited drops, made to stand out on the streets.
           </p>
-          <ul className="hp-promo-list">
-            <li>
-              <CheckIcon size={16} />
-              Early access to limited drops
-            </li>
-            <li>
-              <CheckIcon size={16} />
-              Members-only pricing
-            </li>
-            <li>
-              <CheckIcon size={16} />
-              Free returns, always
-            </li>
-          </ul>
-          <a href="/register" className="hp-cta hp-cta-light">
-            Join now
-            <ArrowIcon size={18} />
-          </a>
+          <Link to="/shop" className="hp-cta hp-cta--small">Explore the drop <ChevronRight size={14} /></Link>
         </div>
-        <div className="hp-promo-visual" aria-hidden="true">
-          <div className="hp-promo-tag">
-            <span>Member drop</span>
-            <strong>-25%</strong>
+      </section>
+
+      {/* PERKS */}
+      <section className="hp-perks">
+        {PERKS.map((p) => (
+          <div key={p.title} className="hp-perk">
+            <p.icon size={34} strokeWidth={1.25} />
+            <h3>{p.title}</h3>
+            <p>{p.text}</p>
           </div>
-        </div>
+        ))}
       </section>
 
-      {/* TESTIMONIALS */}
-      <section className="hp-feedback">
-        <div className="hp-section-head">
-          <p className="hp-section-eyebrow">Word of mouth</p>
-          <h2>What people are saying</h2>
-          <p>Real feedback from people who shop with us.</p>
-        </div>
-
-        <div className="hp-quote-wrap">
-          <button
-            type="button"
-            className="hp-quote-nav"
-            aria-label="Previous"
-            onClick={() => setQuote((q) => (q - 1 + TESTIMONIALS.length) % TESTIMONIALS.length)}
-          >
-            <ChevronLeft size={18} />
-          </button>
-
-          <blockquote className="hp-quote">
-            <span className="hp-quote-mark">"</span>
-            <p>{TESTIMONIALS[quote].quote}</p>
-            <footer>
-              <span className="hp-quote-avatar">
-                {TESTIMONIALS[quote].initials}
-              </span>
-              <div>
-                <strong>{TESTIMONIALS[quote].name}</strong>
-                <span>{TESTIMONIALS[quote].role}</span>
-              </div>
-            </footer>
-          </blockquote>
-
-          <button
-            type="button"
-            className="hp-quote-nav"
-            aria-label="Next"
-            onClick={() => setQuote((q) => (q + 1) % TESTIMONIALS.length)}
-          >
-            <ChevronRight size={18} />
-          </button>
-        </div>
-
-        <div className="hp-quote-dots">
-          {TESTIMONIALS.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              aria-label={"Testimonial " + (i + 1)}
-              className={i === quote ? "is-active" : ""}
-              onClick={() => setQuote(i)}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* NEWSLETTER */}
-      <section className="hp-news">
-        <div className="hp-news-inner">
-          <p className="hp-section-eyebrow hp-section-eyebrow--light">
-            The ZENTO dispatch
-          </p>
-          <h2>Stay in the loop</h2>
-          <p>
-            New drops, exclusive deals, and the occasional tech tip — no spam.
-          </p>
-          <form className="hp-news-form" onSubmit={(e) => e.preventDefault()}>
-            <input
-              type="email"
-              placeholder="Enter your email"
-              aria-label="Email address"
-            />
-            <button type="submit">
-              Subscribe
-              <ArrowIcon size={15} />
-            </button>
-          </form>
-          <small>One email a week. Unsubscribe anytime.</small>
-        </div>
+      {/* DROP LIST */}
+      <section className="hp-drop">
+        <DiamondIcon size={26} strokeWidth={1.25} />
+        <h2>Join the drop list</h2>
+        <p>Get early access to upcoming limited releases and cultural drops.</p>
+        <form className="hp-news-form" onSubmit={(e) => e.preventDefault()}>
+          <input type="email" placeholder="Enter your email address" aria-label="Email address" />
+          <button type="submit">Subscribe</button>
+        </form>
       </section>
 
       {/* FOOTER */}
       <footer className="hp-footer" id="contact">
-        <div className="hp-footer-grid">
+        <div className="hp-footer-top">
           <div className="hp-footer-brand">
-            <p className="hp-logo hp-logo--footer">
-              {BRAND}
-              <span className="hp-logo-dot" />
-            </p>
-            <p>
-              Premium electronics, thoughtfully chosen. Built for people who
-              care about what they buy.
-            </p>
+            <Logo />
+            <p>More than sneakers.<br />A piece of our culture.</p>
+          </div>
+          {FOOTER_COLS.map((col) => (
+            <div key={col.title} className="hp-footer-col">
+              <h4>{col.title}</h4>
+              {col.links.map((l) => <a key={l} href="#">{l}</a>)}
+            </div>
+          ))}
+          <div className="hp-footer-follow">
+            <span>Follow us</span>
             <div className="hp-social">
-              <a href="#" aria-label="Twitter">
-                X
-              </a>
-              <a href="#" aria-label="Instagram">
-                IG
-              </a>
-              <a href="#" aria-label="YouTube">
-                YT
-              </a>
+              <a href="#" aria-label="Instagram"><InstagramIcon size={22} /></a>
+              <a href="#" aria-label="TikTok"><TiktokIcon size={22} /></a>
+              <a href="#" aria-label="YouTube"><YoutubeIcon size={24} /></a>
             </div>
           </div>
-
-          <div>
-            <h4>Shop</h4>
-            <a href="#">Headphones</a>
-            <a href="#">Wearables</a>
-            <a href="#">Audio</a>
-            <a href="#">Lighting</a>
-          </div>
-
-          <div>
-            <h4>Company</h4>
-            <a href="#about">About</a>
-            <a href="#">Careers</a>
-            <a href="#">Press</a>
-            <a href="#">Sustainability</a>
-          </div>
-
-          <div>
-            <h4>Support</h4>
-            <a href="#">Help center</a>
-            <a href="#">Shipping</a>
-            <a href="#">Returns</a>
-            <a href="#contact">Contact</a>
-          </div>
         </div>
-
         <div className="hp-footer-bottom">
-          <p>
-            © {new Date().getFullYear()} {BRAND}. All rights reserved.
-          </p>
-          <div className="hp-footer-legal">
-            <a href="#">Privacy</a>
-            <a href="#">Terms</a>
-          </div>
+          <p>© {new Date().getFullYear()} {BRAND} • Tunisia. All rights reserved.</p>
+          <p><a href="#">Privacy Policy</a> • <a href="#">Terms of Service</a></p>
         </div>
       </footer>
     </div>

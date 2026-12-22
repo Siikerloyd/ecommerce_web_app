@@ -1,0 +1,32 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap");
+
+:root {
+  --z-bg: #f7f5f0;
+  --z-surface: #ffffff;
+  --z-ink: #12100d;
+  --z-dark: #12100c;
+  --z-dark-2: #1c1913;
+  --z-footer: #0d0b08;
+  --z-gold: #b07f2e;
+  --z-gold-bright: #d4a852;
+  --z-gold-soft: #f0e4cc;
+  --z-muted: #75706a;
+  --z-line: #e7e2d9;
+  --z-radius: 16px;
+  --product-img-bg: #efede7;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--z-bg);
+  color: var(--z-ink);
+  font-family: "Inter", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--z-gold-soft);
+  color: var(--z-ink);
+}

@@ -1,0 +1,299 @@
+/* ==========================================================================
+   ACCOUNT SHELL — Clean Editorial Masthead & Pill Tabs (HomePage System)
+   ========================================================================== */
+
+.zac-shell {
+  --zac-bg: #f7f5f0;
+  --zac-surface: #ffffff;
+  --zac-ink: #12100d;
+  --zac-dark: #12100c;
+  --zac-gold: #b07f2e;
+  --zac-gold-bright: #d4a852;
+  --zac-gold-soft: #f0e4cc;
+  --zac-muted: #75706a;
+  --zac-line: #e7e2d9;
+  --zac-danger: #8b302b;
+  --zac-danger-bg: #fbeeed;
+  min-height: calc(100vh - 74px);
+  display: flex;
+  flex-direction: column;
+  background: var(--zac-bg);
+  color: var(--zac-ink);
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.zac-shell *,
+.zac-shell *::before,
+.zac-shell *::after {
+  box-sizing: border-box;
+}
+
+.zac-shell :focus-visible {
+  outline: 2px solid var(--zac-gold);
+  outline-offset: 3px;
+}
+
+.zac-main {
+  flex: 1;
+  width: min(1200px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 28px 0 84px;
+}
+
+/* Breadcrumbs */
+.zac-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  font-size: 12px;
+  color: var(--zac-muted);
+}
+
+.zac-crumb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zac-crumb-sep {
+  opacity: 0.45;
+}
+
+.zac-breadcrumbs a {
+  color: var(--zac-muted);
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.zac-breadcrumbs a:hover {
+  color: var(--zac-gold);
+}
+
+.zac-breadcrumbs [aria-current="page"] {
+  color: var(--zac-ink);
+  font-weight: 500;
+}
+
+/* Editorial Masthead — Clean, open typography (no boxed hero/letter mark) */
+.zac-masthead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--zac-line);
+}
+
+.zac-masthead-copy {
+  max-width: 680px;
+}
+
+.zac-eyebrow {
+  margin: 0 0 8px;
+  color: var(--zac-gold);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.zac-title {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(32px, 4.4vw, 48px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  color: var(--zac-ink);
+}
+
+.zac-title em {
+  color: var(--zac-gold);
+  font-style: italic;
+}
+
+.zac-subtitle {
+  margin: 10px 0 0;
+  color: var(--zac-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.zac-masthead-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* Segmented Horizontal Pill Navigation (matches HomePage .hp-links) */
+.zac-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 22px 0 32px;
+  flex-wrap: wrap;
+}
+
+.zac-tabs {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 5px;
+  background: rgba(18, 16, 13, 0.05);
+  border-radius: 999px;
+}
+
+.zac-tab {
+  padding: 8px 18px;
+  border-radius: 999px;
+  color: var(--zac-muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.zac-tab:hover {
+  color: var(--zac-ink);
+}
+
+.zac-tab.is-active {
+  background: var(--zac-dark);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(18, 16, 12, 0.16);
+}
+
+.zac-signout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: 1px solid var(--zac-line);
+  border-radius: 999px;
+  background: var(--zac-surface);
+  color: var(--zac-danger);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.zac-signout:hover:not(:disabled) {
+  background: var(--zac-danger-bg);
+  border-color: var(--zac-danger);
+}
+
+.zac-signout:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.zac-body {
+  min-width: 0;
+}
+
+/* Shared Editorial Metric Pill */
+.zac-count-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--zac-line);
+  background: var(--zac-surface);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--zac-ink);
+}
+
+.zac-count-pill strong {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--zac-gold);
+}
+
+/* Footer */
+.zac-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 24px max(24px, calc((100vw - 1200px) / 2));
+  background: #0d0b08;
+  color: rgba(245, 242, 234, 0.58);
+  font-size: 12px;
+}
+
+.zac-wordmark {
+  font-size: 1.15rem;
+  font-weight: 300;
+  letter-spacing: 0.34em;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.zac-wordmark span {
+  color: var(--zac-gold-bright);
+  font-weight: 700;
+}
+
+.zac-footer > span {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(245, 242, 234, 0.42);
+}
+
+.zac-footer > a:last-child {
+  color: var(--zac-gold-bright);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.zac-footer > a:last-child:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 720px) {
+  .zac-main {
+    width: calc(100% - 32px);
+    padding: 20px 0 60px;
+  }
+
+  .zac-masthead {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .zac-tabs {
+    width: 100%;
+    border-radius: 16px;
+    padding: 6px;
+  }
+
+  .zac-tab {
+    padding: 7px 13px;
+    font-size: 12px;
+  }
+
+  .zac-footer {
+    flex-wrap: wrap;
+    padding: 20px 18px;
+  }
+
+  .zac-footer > span {
+    display: none;
+  }
+}

@@ -1,6 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { LoginForm } from "./features/auth/pages/LoginForm";
-import { RegisterForm } from "./features/auth/pages/RegisterForm";
+import { AuthPage } from "./features/auth/pages/AuthPage";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import RoleRoute from "./features/auth/components/RoleRoute";
 import { HomePage } from "./features/home/pages/HomePage";
@@ -31,8 +30,10 @@ function App() {
                         <Route path="/products/:id" element={<ProductDetail />} />
                         <Route path="/cart" element={<Cart />} />
 
-                        <Route path="/login" element={<LoginForm BRAND="ZENTO" />} />
-                        <Route path="/register" element={<RegisterForm BRAND="ZENTO" />} />
+                        <Route element={<AuthPage />}>
+                            <Route path="/login" element={null} />
+                            <Route path="/register" element={null} />
+                        </Route>
 
                         <Route element={<ProtectedRoute />}>
                             <Route path="/account" element={<Account />} />

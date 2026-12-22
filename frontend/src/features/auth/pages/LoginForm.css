@@ -14,11 +14,14 @@ body {
 }
 
 .lf {
-  --ink: #111111;
-  --line: #e4e4e7;
-  --muted: #6b6b72;
-  --gold: #a8691a;
-  --gold-light: #d4a24c;
+  --ink: #12100d;
+  --line: #e7e2d9;
+  --muted: #75706a;
+  --gold: #b07f2e;
+  --gold-light: #d4a852;
+  --gold-soft: #f0e4cc;
+  --bg: #f7f5f0;
+  --dark: #12100c;
   --photo: url("/login-bg.jpg");
 
   /* photo motion */
@@ -32,7 +35,7 @@ body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-height: 100vh;
-  background: #fafafa;
+  background: var(--bg);
   color: var(--ink);
   font-family: "Inter", system-ui, sans-serif;
 }
@@ -61,8 +64,8 @@ body {
   justify-content: space-between;
   padding: 40px 48px;
   overflow: hidden;
-  background-color: #17110d;
-  color: #fff;
+  background-color: var(--dark);
+  color: #f5f2ea;
 }
 
 .lf-aside > .lf-photo {
@@ -263,7 +266,7 @@ body {
   padding: 12px 44px;
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 12px;
   color: var(--ink);
   font: inherit;
   font-size: 0.95rem;
@@ -272,12 +275,12 @@ body {
 }
 
 .lf-input input::placeholder {
-  color: #9a9aa2;
+  color: #9e978d;
 }
 
 .lf-input input:focus {
   border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(168, 105, 26, 0.14);
+  box-shadow: 0 0 0 3px rgba(176, 127, 46, 0.16);
 }
 
 .lf-eye {
@@ -354,17 +357,19 @@ body {
   padding: 15px 20px;
   background: var(--ink);
   border: 0;
-  border-radius: 8px;
+  border-radius: 999px;
   color: #fff;
   font: inherit;
   font-size: 0.95rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background 0.22s, transform 0.22s, box-shadow 0.22s;
 }
 
 .lf-submit:hover {
   background: var(--gold);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(176, 127, 46, 0.3);
 }
 
 .lf-submit svg {
@@ -406,7 +411,7 @@ body {
   padding: 12px;
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 999px;
   color: var(--ink);
   font: inherit;
   font-size: 0.9rem;
@@ -416,8 +421,8 @@ body {
 }
 
 .lf-social:hover {
-  border-color: #b8b8c0;
-  background: #fafafa;
+  border-color: var(--gold);
+  background: var(--bg);
 }
 
 /*sign in button */
@@ -529,7 +534,7 @@ body {
     z-index: 2;
     margin-top: -44px;
     padding: 32px 22px 40px;
-    background: #fafafa;
+    background: var(--bg);
     border-radius: 28px 28px 0 0;
     box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.18);
   }

@@ -861,7 +861,9 @@ export default function DeliveryDashboard() {
       )}
 
       <footer className="ddl-footer">
-        <Link className="ddl-wordmark" to="/home">ZENTO<span>.</span></Link>
+        <Link className="ddl-wordmark" to="/home" aria-label="loco_tns home">
+          <img src="/images/loco-logo.png" alt="loco_tns" style={{ height: "26px", width: "auto", display: "block" }} />
+        </Link>
         <span>Delivery Portal</span>
         <span>Signed in as {user?.first_name ?? profile.first_name}</span>
       </footer>

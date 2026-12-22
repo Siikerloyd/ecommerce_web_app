@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import CartButton from "../../cart/components/CartButton";
 import { useCart } from "../../cart/hooks/useCart";
 import { checkoutPaymentMethods } from "../mock/checkout";
 import "./checkout.css";
@@ -243,7 +242,7 @@ function CheckoutItem({ item }) {
         to={`/products/${item.product_id}`}
         aria-label={`View ${item.name}`}
       >
-        {item.image ? <img src={item.image} alt="" /> : <span>Z.</span>}
+        {item.image ? <img src={item.image} alt="" /> : <span>ZENTO</span>}
       </Link>
       <div className="zc-item-copy">
         <div className="zc-item-heading">
@@ -518,8 +517,45 @@ export default function Checkout() {
           <div>
             <p className="zc-kicker">A thoughtful final step</p>
             <h1>Make it <em>yours.</em></h1>
+            <p className="zc-title-sub">
+              Review your details before you go — every order leaves the atelier by hand.
+            </p>
           </div>
-          <p>Review your details before you go.</p>
+
+          {/* live shipping tag, filled from checkout state */}
+          <aside className="zc-tag" aria-label="Shipping summary">
+            <span className="zc-tag-hole" aria-hidden="true" />
+            <div className="zc-tag-route">
+              <div>
+                <small>From</small>
+                <strong>Atelier</strong>
+              </div>
+              <i aria-hidden="true" />
+              <div>
+                <small>To</small>
+                <strong>{selectedAddress?.city ?? "Your city"}</strong>
+              </div>
+            </div>
+            <div className="zc-tag-meta">
+              <span>{itemCount} {itemCount === 1 ? "piece" : "pieces"}</span>
+              <span>{formatPrice(subtotal)}</span>
+            </div>
+            <div className="zc-tag-barcode" aria-hidden="true" />
+          </aside>
+
+          {/* outlined brand ticker */}
+          <div className="zc-marquee" aria-hidden="true">
+            <div className="zc-marquee-track">
+              {[0, 1].map((set) => (
+                <div className="zc-marquee-set" key={set}>
+                  <span>loco_tns</span><i>✦</i>
+                  <span>LESS, BUT BETTER</span><i>✦</i>
+                  <span>CONSIDERED OBJECTS</span><i>✦</i>
+                  <span>MADE TO KEEP</span><i>✦</i>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         <ProgressSteps activeStep={activeStep} onStepChange={goToStep} />
@@ -536,7 +572,14 @@ export default function Checkout() {
 
         {!createdOrder && !isCartLoading && cartError && items.length === 0 ? (
           <section className="zc-empty">
-            <span className="zc-empty-mark" aria-hidden="true">Z.</span>
+            <span className="zc-empty-mark" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                <path d="M16 16h5v5" />
+              </svg>
+            </span>
             <div>
               <p className="zc-kicker">Your bag needs a refresh</p>
               <h2>We could not confirm your saved selection.</h2>
@@ -552,7 +595,11 @@ export default function Checkout() {
           </section>
         ) : createdOrder ? (
           <section className="zc-empty" aria-labelledby="zc-order-confirmed-title">
-            <span className="zc-empty-mark" aria-hidden="true">Z.</span>
+            <span className="zc-empty-mark" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m20 6-11 11-5-5" />
+              </svg>
+            </span>
             <div>
               <p className="zc-kicker">Order received</p>
               <h2 id="zc-order-confirmed-title">Thank you. It’s in our hands.</h2>
@@ -591,7 +638,13 @@ export default function Checkout() {
           </section>
         ) : !isCartLoading && items.length === 0 ? (
           <section className="zc-empty">
-            <span className="zc-empty-mark" aria-hidden="true">Z.</span>
+            <span className="zc-empty-mark" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                <path d="M3 6h18" />
+                <path d="M16 10a4 4 0 0 1-8 0" />
+              </svg>
+            </span>
             <div>
               <p className="zc-kicker">Your selection is waiting</p>
               <h2>There is nothing to check out just yet.</h2>
@@ -907,7 +960,9 @@ export default function Checkout() {
       </main>
 
       <footer className="zc-footer">
-        <Link className="zc-wordmark" to="/shop">ZENTO<span>.</span></Link>
+        <Link className="zc-wordmark" to="/shop" aria-label="loco_tns home">
+          <img src="/images/loco-logo.png" alt="loco_tns" style={{ height: "28px", width: "auto", display: "block" }} />
+        </Link>
         <span>LESS, BUT BETTER.</span>
         <Link to="/cart">Return to your bag <ArrowIcon /></Link>
       </footer>

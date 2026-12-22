@@ -553,7 +553,9 @@ export default function AdminDelivery() {
       )}
 
       <footer className="adl-footer">
-        <Link className="adl-wordmark" to="/home">ZENTO<span>.</span></Link>
+        <Link className="adl-wordmark" to="/home" aria-label="loco_tns home">
+          <img src="/images/loco-logo.png" alt="loco_tns" style={{ height: "26px", width: "auto", display: "block" }} />
+        </Link>
         <span>Admin Operations</span>
         <span>Signed in as {user?.first_name ?? "Admin"} · {user?.role ?? "ADMIN"}</span>
       </footer>

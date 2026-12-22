@@ -1,12 +1,24 @@
 import { useContext, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AuthContext } from "../../auth/context/AuthContext";
-import CartButton from "../../cart/components/CartButton";
 import { useCart } from "../../cart/hooks/useCart";
 import { useWishlist } from "../../wishlist/hooks/useWishlist";
 import "./product-detail.css";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
+
+const BASE = import.meta.env.BASE_URL;
+const medallion = `${BASE}wishlist/medallion.png`;
+const pageVars = {
+  "--zpd-rug-img": `url(${BASE}account/rug-border.png)`,
+  "--zpd-medina-img": `url(${BASE}account/medina.jpeg)`,
+};
+
+const FOOTER_COLS = [
+  { title: "Shop", links: ["All Products", "New Arrivals", "Best Sellers", "Collections"] },
+  { title: "About", links: ["Our Story", "Our Heritage", "Sustainability", "Blog"] },
+  { title: "Customer Care", links: ["FAQ", "Shipping Info", "Returns & Exchanges", "Contact Us"] },
+];
 
 async function fetchJson(url, signal) {
   const response = await fetch(url, { signal });
@@ -32,6 +44,146 @@ function mapImages(images, productName) {
       alt: `${productName}, image ${index + 1}`,
     }));
 }
+
+/* ---------- Product framing (finds the sneaker inside the photo) ---------- */
+
+const measureCache = new Map();
+
+function measureProduct(src) {
+  if (measureCache.has(src)) return measureCache.get(src);
+
+  const promise = new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const SIZE = 160;
+        const EDGE = 4;
+        const canvas = document.createElement("canvas");
+        canvas.width = SIZE;
+        canvas.height = SIZE;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, SIZE, SIZE);
+        const { data } = ctx.getImageData(0, 0, SIZE, SIZE);
+
+        const rowHits = new Array(SIZE).fill(0);
+        const colHits = new Array(SIZE).fill(0);
+
+        for (let y = 0; y < SIZE; y += 1) {
+          // background colour of this row = average of its left and right edge pixels
+          let r = 0;
+          let g = 0;
+          let b = 0;
+          let n = 0;
+          for (let k = 0; k < EDGE; k += 1) {
+            const left = (y * SIZE + k) * 4;
+            const right = (y * SIZE + (SIZE - 1 - k)) * 4;
+            r += data[left] + data[right];
+            g += data[left + 1] + data[right + 1];
+            b += data[left + 2] + data[right + 2];
+            n += 2;
+          }
+          r /= n;
+          g /= n;
+          b /= n;
+
+          for (let x = EDGE; x < SIZE - EDGE; x += 1) {
+            const i = (y * SIZE + x) * 4;
+            const distance =
+              Math.abs(data[i] - r) + Math.abs(data[i + 1] - g) + Math.abs(data[i + 2] - b);
+            if (distance > 90) {
+              rowHits[y] += 1;
+              colHits[x] += 1;
+            }
+          }
+        }
+
+        const first = (list) => list.findIndex((count) => count >= 3);
+        const last = (list) => {
+          for (let i = list.length - 1; i >= 0; i -= 1) {
+            if (list[i] >= 3) return i;
+          }
+          return -1;
+        };
+
+        const minY = first(rowHits);
+        const maxY = last(rowHits);
+        const minX = first(colHits);
+        const maxX = last(colHits);
+
+        if (minX < 0 || minY < 0 || maxX < 0 || maxY < 0) return resolve(null);
+
+        const box = {
+          x0: minX / SIZE,
+          x1: (maxX + 1) / SIZE,
+          y0: minY / SIZE,
+          y1: (maxY + 1) / SIZE,
+        };
+        const width = box.x1 - box.x0;
+        const height = box.y1 - box.y0;
+
+        // ignore detections that are implausible (nothing found / whole image)
+        if (width < 0.15 || height < 0.1 || (width > 0.97 && height > 0.97)) {
+          return resolve(null);
+        }
+        return resolve(box);
+      } catch {
+        // canvas is tainted (no CORS headers) - fall back to a normal crop
+        return resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+
+  measureCache.set(src, promise);
+  return promise;
+}
+
+function getFrameStyle(box, fill, maxScale) {
+  if (!box) return undefined;
+
+  const width = box.x1 - box.x0;
+  const height = box.y1 - box.y0;
+  const scale = Math.min(maxScale, Math.max(1, Math.min(fill / width, 0.74 / height)));
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  // keep the photo covering the frame so no empty edges appear
+  const tx = clamp(0.5 - (scale * (box.x0 + box.x1)) / 2, 1 - scale, 0);
+  const ty = clamp(0.5 - (scale * (box.y0 + box.y1)) / 2, 1 - scale, 0);
+
+  return {
+    transform: `translate(${(tx * 100).toFixed(2)}%, ${(ty * 100).toFixed(2)}%) scale(${scale.toFixed(3)})`,
+  };
+}
+
+function FramedImage({ src, alt = "", loading, onError, fill = 0.84, maxScale = 1.6 }) {
+  const [frame, setFrame] = useState({ src: null, style: undefined });
+
+  useEffect(() => {
+    let active = true;
+    measureProduct(src).then((box) => {
+      if (active) setFrame({ src, style: getFrameStyle(box, fill, maxScale) });
+    });
+    return () => {
+      active = false;
+    };
+  }, [src, fill, maxScale]);
+
+  return (
+    <span className="zpd-framed">
+      <img
+        src={src}
+        alt={alt}
+        loading={loading}
+        onError={onError}
+        style={frame.src === src ? frame.style : undefined}
+      />
+    </span>
+  );
+}
+
+/* ---------- Icons ---------- */
 
 function Icon({ size = 18, children, ...props }) {
   return (
@@ -77,6 +229,83 @@ const ChevronIcon = ({ direction = "right", ...props }) => (
   </Icon>
 );
 
+const ZoomIcon = (props) => (
+  <Icon {...props}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m21 21-4.3-4.3M11 8v6M8 11h6" />
+  </Icon>
+);
+
+const TruckIcon = (props) => (
+  <Icon {...props}>
+    <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" />
+    <circle cx="7" cy="18" r="1.6" />
+    <circle cx="17" cy="18" r="1.6" />
+  </Icon>
+);
+
+const SparkIcon = (props) => (
+  <Icon {...props}>
+    <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18" />
+  </Icon>
+);
+
+const DiamondIcon = (props) => (
+  <Icon {...props}>
+    <path d="M12 3 21 12 12 21 3 12Z" />
+    <path d="M12 8 16 12 12 16 8 12Z" />
+  </Icon>
+);
+
+function Ornament({ className }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 120 120"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M60 3 117 60 60 117 3 60Z" />
+      <path d="M60 19 101 60 60 101 19 60Z" />
+      <path d="M60 35 85 60 60 85 35 60Z" />
+      <path d="M60 3v32M60 85v32M3 60h32M85 60h32" />
+      <path d="M60 47 73 60 60 73 47 60Z" fill="currentColor" />
+      <path d="M31 31l9 9M89 31l-9 9M31 89l9-9M89 89l-9-9" />
+    </svg>
+  );
+}
+
+function InstagramIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function TikTokIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14 3v11.2a3.6 3.6 0 1 1-3.6-3.6" />
+      <path d="M14 3c.3 2.4 1.9 4.1 4.8 4.4" />
+    </svg>
+  );
+}
+
+function YouTubeIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+      <rect x="2.5" y="5.5" width="19" height="13" rx="4" />
+      <path d="m10 9.2 5 2.8-5 2.8z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 function formatPrice(price) {
   return new Intl.NumberFormat("en-US", {
     minimumFractionDigits: 2,
@@ -89,17 +318,19 @@ function ProductTile({ product }) {
     <Link className="zpd-related-card" to={`/products/${product.product_id}`}>
       <div className="zpd-related-image">
         {product.images[0] ? (
-          <img src={product.images[0].src} alt="" loading="lazy" />
+          <FramedImage src={product.images[0].src} loading="lazy" fill={0.86} maxScale={1.5} />
         ) : (
-          <span className="zpd-related-placeholder">ZENTO · {product.brand}</span>
+          <span className="zpd-related-placeholder">{product.brand}</span>
         )}
-        <span>Explore piece <ArrowIcon size={14} /></span>
+        <span className="zpd-related-cta">Explore piece <ArrowIcon size={14} /></span>
       </div>
-      <div className="zpd-related-meta">
-        <span>{product.brand}</span>
-        <span>{formatPrice(product.price)}</span>
+      <div className="zpd-related-body">
+        <div className="zpd-related-meta">
+          <span>{product.brand}</span>
+        </div>
+        <h3>{product.name}</h3>
+        <p className="zpd-related-price">${formatPrice(product.price)}</p>
       </div>
-      <h3>{product.name}</h3>
     </Link>
   );
 }
@@ -249,9 +480,14 @@ function ProductDetailContent({ id }) {
 
   if (loadState.status === "loading") {
     return (
-      <div className="zpd-page">
+      <div className="zpd-page" style={pageVars}>
         <main className="zpd-not-found" role="status">
-          <span className="zpd-not-found-mark">Z.</span>
+          <span className="zpd-not-found-mark" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+          </span>
           <p className="zpd-eyebrow">One moment</p>
           <h1>Finding your piece.</h1>
           <p>We’re bringing the product details together.</p>
@@ -262,9 +498,14 @@ function ProductDetailContent({ id }) {
 
   if (loadState.status === "not-found") {
     return (
-      <div className="zpd-page">
+      <div className="zpd-page" style={pageVars}>
         <main className="zpd-not-found">
-          <span className="zpd-not-found-mark">Z.</span>
+          <span className="zpd-not-found-mark" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+          </span>
           <p className="zpd-eyebrow">A quiet shelf</p>
           <h1>This piece isn’t in our edit.</h1>
           <p>That product link may have changed. Return to the collection to find another.</p>
@@ -276,9 +517,15 @@ function ProductDetailContent({ id }) {
 
   if (loadState.status === "error") {
     return (
-      <div className="zpd-page">
+      <div className="zpd-page" style={pageVars}>
         <main className="zpd-not-found" role="alert">
-          <span className="zpd-not-found-mark">Z.</span>
+          <span className="zpd-not-found-mark" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+          </span>
           <p className="zpd-eyebrow">A connection issue</p>
           <h1>We couldn’t load this piece.</h1>
           <p>{loadState.error}</p>
@@ -316,12 +563,8 @@ function ProductDetailContent({ id }) {
   };
 
   return (
-    <div className="zpd-page">
-      <div className="zpd-announcement">
-        <span>Thoughtful technology, chosen well</span>
-        <i aria-hidden="true" />
-        <span>A considered edit, updated gently</span>
-      </div>
+    <div className="zpd-page" style={pageVars}>
+      <div className="zpd-rug" aria-hidden="true" />
 
       <main>
         <div className="zpd-breadcrumbs" aria-label="Breadcrumb">
@@ -343,14 +586,20 @@ function ProductDetailContent({ id }) {
                   disabled={!currentImage}
                   onClick={() => setLightboxOpen(true)}
                 >
-                  <img
+                  <FramedImage
                     src={currentImage.src}
                     alt={currentImage.alt}
                     onError={() => setImageFailed(true)}
+                    fill={0.8}
+                    maxScale={1.55}
                   />
                 </button>
               ) : (
-                <div className="zpd-image-placeholder">ZENTO <span>— {product.brand}</span></div>
+                <div className="zpd-image-placeholder">loco_tns <span>— {product.brand}</span></div>
+              )}
+              <span className="zpd-chip">{product.category}</span>
+              {!imageFailed && currentImage && (
+                <span className="zpd-zoom-hint" aria-hidden="true"><ZoomIcon size={16} /></span>
               )}
               {product.images.length > 1 && (
                 <>
@@ -391,7 +640,7 @@ function ProductDetailContent({ id }) {
                     setImageFailed(false);
                   }}
                 >
-                  <img src={image.src} alt="" loading="lazy" />
+                  <FramedImage src={image.src} loading="lazy" fill={0.9} maxScale={1.4} />
                 </button>
               ))}
             </div>
@@ -399,6 +648,7 @@ function ProductDetailContent({ id }) {
           </div>
 
           <section className="zpd-buy-panel" aria-labelledby="product-title">
+            <Ornament className="zpd-card-orn" />
             <p className="zpd-eyebrow"><span /> {product.brand} / {product.category}</p>
             <h1 id="product-title">{product.name}</h1>
             <p className="zpd-sku">Object no. {product.sku}</p>
@@ -467,6 +717,12 @@ function ProductDetailContent({ id }) {
               </p>
             )}
 
+            <ul className="zpd-perks">
+              <li><TruckIcon size={20} /><span>Free delivery across Tunisia</span></li>
+              <li><SparkIcon size={20} /><span>Limited drops</span></li>
+              <li><DiamondIcon size={20} /><span>A piece of our culture</span></li>
+            </ul>
+
             <div className="zpd-purchase-note">
               <span>01</span>
               <p>
@@ -486,6 +742,7 @@ function ProductDetailContent({ id }) {
         </section>
 
         <section className="zpd-details" id="product-details">
+          <img className="zpd-details-medallion" src={medallion} alt="" aria-hidden="true" />
           <div className="zpd-details-intro">
             <p className="zpd-eyebrow">The finer points</p>
             <h2>Made for the<br /><em>everyday.</em></h2>
@@ -538,9 +795,37 @@ function ProductDetailContent({ id }) {
       </main>
 
       <footer className="zpd-footer">
-        <Link className="zpd-wordmark" to="/shop">ZENTO<span>.</span></Link>
-        <span>Objects for the everyday / thoughtfully chosen</span>
-        <Link to="/shop">Back to shop <ArrowIcon size={14} /></Link>
+        <div className="zpd-footer-top">
+          <div className="zpd-footer-brand">
+            <Link to="/home" aria-label="loco_tns home">
+              <img src="/images/loco-logo.png" alt="loco_tns" />
+            </Link>
+            <p>More than sneakers.<br />A piece of our culture.</p>
+            <div className="zpd-social">
+              <a href="#top" aria-label="Instagram"><InstagramIcon /></a>
+              <a href="#top" aria-label="TikTok"><TikTokIcon /></a>
+              <a href="#top" aria-label="YouTube"><YouTubeIcon /></a>
+            </div>
+          </div>
+          {FOOTER_COLS.map((column) => (
+            <div className="zpd-footer-col" key={column.title}>
+              <h3>{column.title}</h3>
+              {column.links.map((link) => <a href="#top" key={link}>{link}</a>)}
+            </div>
+          ))}
+          <div className="zpd-footer-news">
+            <h3>Stay in the loop</h3>
+            <p>Get exclusive drops and updates.</p>
+            <form onSubmit={(event) => event.preventDefault()}>
+              <input type="email" placeholder="Your email address" aria-label="Email address" />
+              <button type="submit" aria-label="Subscribe"><ArrowIcon size={16} /></button>
+            </form>
+          </div>
+        </div>
+        <div className="zpd-footer-bottom">
+          <p>© {new Date().getFullYear()} loco_tns. All rights reserved.</p>
+          <p><a href="#top">Privacy Policy</a> · <a href="#top">Terms of Service</a></p>
+        </div>
       </footer>
 
       {lightboxOpen && (

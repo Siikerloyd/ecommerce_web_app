@@ -1,22 +1,18 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import CartButton from "../../cart/components/CartButton";
 import { AuthContext } from "../../auth/context/AuthContext";
 import { useCart } from "../../cart/hooks/useCart";
 import { useWishlist } from "../../wishlist/hooks/useWishlist";
 import "./shop.css";
 
+const BRAND = "loco_tns";
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 const ALL_CATEGORIES = "all";
 
 async function fetchJson(url, signal) {
   const response = await fetch(url, { signal });
   const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || `Request failed (${response.status})`);
-  }
-
+  if (!response.ok) throw new Error(data.message || `Request failed (${response.status})`);
   return data;
 }
 
@@ -29,6 +25,11 @@ function isAvailable(product) {
   return product.status === "ACTIVE" && Number(product.stock_quantity) > 0;
 }
 
+function formatPrice(price) {
+  return Math.round(Number(price) || 0) + " TND";
+}
+
+/* ───────────── icons ───────────── */
 function Icon({ size = 18, children, ...props }) {
   return (
     <svg
@@ -37,7 +38,7 @@ function Icon({ size = 18, children, ...props }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.7"
+      strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -47,109 +48,178 @@ function Icon({ size = 18, children, ...props }) {
     </svg>
   );
 }
-
-const SearchIcon = (props) => (
-  <Icon {...props}>
+const SearchIcon = (p) => (
+  <Icon {...p}>
     <circle cx="10.8" cy="10.8" r="6.8" />
     <path d="m16 16 4.5 4.5" />
   </Icon>
 );
-
-const ArrowIcon = (props) => (
-  <Icon {...props}>
+const ArrowIcon = (p) => (
+  <Icon {...p}>
     <path d="M5 12h14" />
     <path d="m12 5 7 7-7 7" />
   </Icon>
 );
-
-const HeartIcon = ({ filled, ...props }) => (
-  <Icon {...props} fill={filled ? "currentColor" : "none"}>
-    <path d="M20.8 4.8a5.5 5.5 0 0 0-7.8 0L12 5.9l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.3 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
-  </Icon>
-);
-
-const CloseIcon = (props) => (
-  <Icon {...props}>
+const CloseIcon = (p) => (
+  <Icon {...p}>
     <path d="m18 6-12 12M6 6l12 12" />
   </Icon>
 );
+const SlidersIcon = (p) => (
+  <Icon {...p}>
+    <path d="M4 7h16M7 12h10m-7 5h4" />
+  </Icon>
+);
+const ChevronIcon = (p) => (
+  <Icon {...p}>
+    <path d="m6 9 6 6 6-6" />
+  </Icon>
+);
+const HeartIcon = ({ filled, ...p }) => (
+  <Icon {...p} fill={filled ? "currentColor" : "none"}>
+    <path d="M20.8 4.8a5.5 5.5 0 0 0-7.8 0L12 5.9l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.3 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
+  </Icon>
+);
+const BagIcon = (p) => (
+  <Icon {...p}>
+    <path d="M5.5 8h13l1 12.5h-15z" />
+    <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
+  </Icon>
+);
+const GridIcon = (p) => (
+  <Icon {...p}>
+    <rect x="3.5" y="3.5" width="7" height="7" rx="1" />
+    <rect x="13.5" y="3.5" width="7" height="7" rx="1" />
+    <rect x="3.5" y="13.5" width="7" height="7" rx="1" />
+    <rect x="13.5" y="13.5" width="7" height="7" rx="1" />
+  </Icon>
+);
+const ListIcon = (p) => (
+  <Icon {...p}>
+    <path d="M9 6h12M9 12h12M9 18h12" />
+    <path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" strokeWidth="2.4" />
+  </Icon>
+);
+const RefreshIcon = (p) => (
+  <Icon {...p}>
+    <path d="M20 11a8 8 0 0 0-14.7-3.2M4 5v4h4" />
+    <path d="M4 13a8 8 0 0 0 14.7 3.2M20 19v-4h-4" />
+  </Icon>
+);
+const OrnamentIcon = (p) => (
+  <Icon {...p}>
+    <path d="M12 2.5 21.5 12 12 21.5 2.5 12z" />
+    <path d="M12 6.8 17.2 12 12 17.2 6.8 12z" />
+    <path d="M12 10.2 13.8 12 12 13.8 10.2 12z" fill="currentColor" />
+    <path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3" />
+  </Icon>
+);
+const InstagramIcon = (p) => (
+  <Icon {...p}>
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="17.3" cy="6.7" r="0.6" fill="currentColor" />
+  </Icon>
+);
+const TiktokIcon = (p) => (
+  <Icon {...p}>
+    <path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5" />
+    <path d="M14 3c.4 2.4 2 4 4.5 4.2" />
+  </Icon>
+);
+const YoutubeIcon = (p) => (
+  <Icon {...p}>
+    <rect x="2.5" y="5.5" width="19" height="13" rx="4" />
+    <path d="m10 9.5 5 2.5-5 2.5z" fill="currentColor" />
+  </Icon>
+);
 
-function formatPrice(price) {
-  return new Intl.NumberFormat("en-US", {
-    maximumFractionDigits: 2,
-  }).format(Number(price));
+/* ───────────── static shell data ───────────── */
+const FOOTER_COLS = [
+  { title: "Shop", links: ["All Products", "New Arrivals", "Best Sellers", "Collections"] },
+  { title: "About", links: ["Our Story", "Our Heritage", "Sustainability", "Blog"] },
+  {
+    title: "Customer Care",
+    links: ["FAQ", "Shipping Info", "Returns & Exchanges", "Contact Us"],
+  },
+];
+
+function Logo() {
+  return (
+    <Link to="/home" className="sp-logo" aria-label={`${BRAND} home`}>
+      <img className="sp-logo-img" src="/images/loco-logo.png" alt={BRAND} />
+    </Link>
+  );
 }
 
 function ProductCard({ product, isSaved, wishlistLoading, onToggleSave, onAdd }) {
   const [imageFailed, setImageFailed] = useState(false);
+  const available = isAvailable(product);
+  const detailsPath = `/products/${product.product_id}`;
+  const stock = Number(product.stock_quantity);
+  const badge = !available ? "Sold Out" : stock <= 5 ? "Limited" : "New";
 
   return (
-    <article className={`zs-product-card zs-tone-${product.tone}`}>
-      <div className="zs-product-visual">
-        {product.image && !imageFailed && (
-          <Link
-            className="zs-product-image-link"
-            to={`/products/${product.product_id}`}
-            aria-label={`View ${product.name} details`}
-          >
-            <img
-              src={product.image}
-              alt={product.name}
-              loading="lazy"
-              onError={() => setImageFailed(true)}
-            />
-          </Link>
-        )}
-        {(!product.image || imageFailed) && (
-          <Link
-            className="zs-product-image-link"
-            to={`/products/${product.product_id}`}
-            aria-label={`View ${product.name} details`}
-          >
-            <span className="zs-image-fallback">ZENTO · {product.brand}</span>
-          </Link>
-        )}
+    <article className="sp-card">
+      <div className="sp-media">
+        <Link className="sp-media-link" to={detailsPath} aria-label={`View ${product.name} details`}>
+          <div className="sp-media-matte">
+            {product.image && !imageFailed ? (
+              <img
+                src={product.image}
+                alt={product.name}
+                loading="lazy"
+                onError={() => setImageFailed(true)}
+              />
+            ) : (
+              <span className="sp-fallback">{product.brand.slice(0, 1).toLowerCase()}</span>
+            )}
+          </div>
+        </Link>
+        <span className={`sp-badge${!available ? " is-sold" : ""}`}>{badge}</span>
         <button
-          className={`zs-save-button${isSaved ? " is-saved" : ""}`}
+          className={`sp-save${isSaved ? " is-saved" : ""}`}
           type="button"
           disabled={wishlistLoading}
           aria-label={`${isSaved ? "Remove" : "Save"} ${product.name} ${isSaved ? "from" : "to"} wishlist`}
           aria-pressed={isSaved}
           onClick={() => onToggleSave(product.product_id)}
         >
-          <HeartIcon size={17} filled={isSaved} />
+          <HeartIcon size={20} filled={isSaved} />
         </button>
-        {!isAvailable(product) && (
-          <span className="zs-stock-overlay">Currently unavailable</span>
-        )}
-        {isAvailable(product) && (
-          <button
-            className="zs-quick-add"
-            type="button"
-            onClick={() => onAdd(product)}
-          >
-            Add to bag <ArrowIcon size={15} />
+      </div>
+
+      <div className="sp-body">
+        <h3>
+          <Link to={detailsPath}>{product.name}</Link>
+        </h3>
+        <div className="sp-price-row">
+          <span className="sp-price">{formatPrice(product.price)}</span>
+          {available && stock <= 5 && <span className="sp-stock-note">Only {stock} left</span>}
+        </div>
+        {available ? (
+          <button className="sp-add-btn" type="button" onClick={() => onAdd(product)}>
+            <BagIcon size={16} /> Add to Cart
+          </button>
+        ) : (
+          <button className="sp-add-btn is-sold" type="button" disabled>
+            <BagIcon size={16} /> Sold Out
           </button>
         )}
       </div>
-      <div className="zs-product-info">
-        <div className="zs-product-brand">{product.brand}</div>
-        <div className="zs-product-heading">
-          <div>
-            <h3><Link to={`/products/${product.product_id}`}>{product.name}</Link></h3>
-            <p>{product.description}</p>
-          </div>
-          <strong>{formatPrice(product.price)}</strong>
-        </div>
-        <div className="zs-product-foot">
-          <span className={product.stock_quantity > 0 ? "zs-available" : "zs-unavailable"}>
-            <i aria-hidden="true" />
-            {product.stock_quantity > 0 ? "In stock" : "Out of stock"}
-          </span>
-          <span>{product.category}</span>
-        </div>
-      </div>
     </article>
+  );
+}
+
+function FilterGroup({ title, children }) {
+  return (
+    <details className="sp-group" open>
+      <summary>
+        <span>{title}</span>
+        <ChevronIcon size={16} />
+      </summary>
+      <div className="sp-group-body">{children}</div>
+    </details>
   );
 }
 
@@ -166,79 +236,74 @@ function FilterOptions({
   setMaxPrice,
   priceCeiling,
   priceStep,
+  groupName,
 }) {
+  const fill = priceCeiling > 0 ? Math.min(100, (maxPrice / priceCeiling) * 100) : 100;
+
   return (
     <>
-      <fieldset className="zs-filter-group">
-        <legend>Collection</legend>
-        <label className="zs-filter-option" key={ALL_CATEGORIES}>
+      <FilterGroup title="Category">
+        <div className="sp-opt-list">
+          {[{ category_id: ALL_CATEGORIES, category_name: "All Products" }, ...categories].map(
+            (item) => (
+              <label className="sp-check" key={item.category_id}>
+                <input
+                  type="radio"
+                  name={groupName}
+                  checked={category === item.category_id}
+                  onChange={() => setCategory(item.category_id)}
+                />
+                <span>{item.category_name}</span>
+              </label>
+            ),
+          )}
+        </div>
+      </FilterGroup>
+
+      {brands.length > 0 && (
+        <FilterGroup title="Brand">
+          <div className="sp-opt-list">
+            {brands.map((brand) => (
+              <label className="sp-check" key={brand.brand_id}>
+                <input
+                  type="checkbox"
+                  checked={selectedBrands.includes(brand.brand_id)}
+                  onChange={() => toggleBrand(brand.brand_id)}
+                />
+                <span>{brand.brand_name}</span>
+              </label>
+            ))}
+          </div>
+        </FilterGroup>
+      )}
+
+      <FilterGroup title="Availability">
+        <label className="sp-check">
           <input
-            type="radio"
-            name="shop-category"
-            value={ALL_CATEGORIES}
-            checked={category === ALL_CATEGORIES}
-            onChange={() => setCategory(ALL_CATEGORIES)}
+            type="checkbox"
+            checked={inStockOnly}
+            onChange={(e) => setInStockOnly(e.target.checked)}
           />
-          <span>All pieces</span>
+          <span>In stock only</span>
         </label>
-        {categories.map((item) => (
-          <label className="zs-filter-option" key={item.category_id}>
-            <input
-              type="radio"
-              name="shop-category"
-              value={item.category_id}
-              checked={category === item.category_id}
-              onChange={() => setCategory(item.category_id)}
-            />
-            <span>{item.category_name}</span>
-          </label>
-        ))}
-      </fieldset>
+      </FilterGroup>
 
-      <fieldset className="zs-filter-group">
-        <legend>Maker</legend>
-        {brands.map((brand) => (
-          <label className="zs-filter-option" key={brand.brand_id}>
-            <input
-              type="checkbox"
-              checked={selectedBrands.includes(brand.brand_id)}
-              onChange={() => toggleBrand(brand.brand_id)}
-            />
-            <span>{brand.brand_name}</span>
-          </label>
-        ))}
-      </fieldset>
-
-      <fieldset className="zs-filter-group zs-price-group">
-        <legend>Price, up to {formatPrice(maxPrice)}</legend>
+      <FilterGroup title="Price Range">
         <input
-          className="zs-price-range"
+          className="sp-range"
           type="range"
           min="0"
           max={priceCeiling}
           step={priceStep}
           value={maxPrice}
           aria-label="Maximum price"
-          onChange={(event) => setMaxPrice(Number(event.target.value))}
+          style={{ "--fill": `${fill}%` }}
+          onChange={(e) => setMaxPrice(Number(e.target.value))}
         />
-        <div className="zs-range-labels">
-          <span>{formatPrice(0)}</span>
-          <span>{formatPrice(priceCeiling)}</span>
-        </div>
-      </fieldset>
-
-      <label className="zs-stock-toggle">
-        <span>
-          <strong>In stock only</strong>
-          <small>Hide unavailable pieces</small>
-        </span>
-        <input
-          type="checkbox"
-          checked={inStockOnly}
-          onChange={(event) => setInStockOnly(event.target.checked)}
-        />
-        <i aria-hidden="true" />
-      </label>
+        <p className="sp-range-value">
+          {formatPrice(0)} – {formatPrice(maxPrice)}
+        </p>
+      </FilterGroup>
     </>
   );
 }
@@ -261,9 +326,9 @@ export default function Shop() {
   const [inStockOnly, setInStockOnly] = useState(false);
   const [maxPrice, setMaxPrice] = useState(null);
   const [sortBy, setSortBy] = useState("featured");
+  const [viewMode, setViewMode] = useState("grid");
   const [filterOpen, setFilterOpen] = useState(false);
   const [notice, setNotice] = useState("");
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const priceCeiling = Math.max(
     100,
@@ -295,20 +360,16 @@ export default function Shop() {
           throw new Error("The catalog response from the server was not in the expected format.");
         }
 
-        const categoryById = new Map(
-          categoryData.list.map((item) => [item.category_id, item.category_name]),
-        );
+        const categoryById = new Map(categoryData.list.map((i) => [i.category_id, i.category_name]));
         if (categoryParam) {
-          const matchingCategory = categoryData.list.find(
-            (item) =>
-              String(item.category_id) === categoryParam ||
-              item.category_name.toLowerCase() === categoryParam.toLowerCase(),
+          const match = categoryData.list.find(
+            (i) =>
+              String(i.category_id) === categoryParam ||
+              i.category_name.toLowerCase() === categoryParam.toLowerCase(),
           );
-          setCategory(matchingCategory?.category_id ?? ALL_CATEGORIES);
+          setCategory(match?.category_id ?? ALL_CATEGORIES);
         }
-        const brandById = new Map(
-          brandData.brands.map((item) => [item.brand_id, item.brand_name]),
-        );
+        const brandById = new Map(brandData.brands.map((i) => [i.brand_id, i.brand_name]));
 
         const imageEntries = await Promise.all(
           productData.result.map(async (product) => {
@@ -335,10 +396,6 @@ export default function Shop() {
             category: categoryById.get(product.category_id) ?? "Other",
             brand: brandById.get(product.brand_id) ?? "Other",
             image: imageByProductId.get(product.product_id) ?? "",
-            tone: ["stone", "rose", "blue", "sand", "sage"][
-              Number(product.product_id) % 5
-            ],
-            badge: "",
           })),
         );
         setCategories(categoryData.list);
@@ -362,13 +419,9 @@ export default function Shop() {
     const filtered = products.filter((product) => {
       const matchesSearch =
         !query ||
-        `${product.name} ${product.brand} ${product.category} ${product.sku}`
-          .toLowerCase()
-          .includes(query);
-      const matchesCategory =
-        category === ALL_CATEGORIES || product.category_id === category;
-      const matchesBrand =
-        selectedBrands.length === 0 || selectedBrands.includes(product.brand_id);
+        `${product.name} ${product.brand} ${product.category} ${product.sku}`.toLowerCase().includes(query);
+      const matchesCategory = category === ALL_CATEGORIES || product.category_id === category;
+      const matchesBrand = selectedBrands.length === 0 || selectedBrands.includes(product.brand_id);
       const matchesAvailability = !inStockOnly || isAvailable(product);
       return (
         matchesSearch &&
@@ -392,24 +445,16 @@ export default function Shop() {
   }, [notice]);
 
   useEffect(() => {
-    if (!filterOpen && !mobileNavOpen) return undefined;
-    const closeOnEscape = (event) => {
-      if (event.key === "Escape") {
-        setFilterOpen(false);
-        setMobileNavOpen(false);
-      }
-    };
+    if (!filterOpen) return undefined;
+    const closeOnEscape = (event) => event.key === "Escape" && setFilterOpen(false);
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [filterOpen, mobileNavOpen]);
+  }, [filterOpen]);
 
-  const toggleBrand = (brand) => {
+  const toggleBrand = (brand) =>
     setSelectedBrands((current) =>
-      current.includes(brand)
-        ? current.filter((item) => item !== brand)
-        : [...current, brand],
+      current.includes(brand) ? current.filter((i) => i !== brand) : [...current, brand],
     );
-  };
 
   const clearFilters = () => {
     setCategory(ALL_CATEGORIES);
@@ -421,9 +466,13 @@ export default function Shop() {
 
   const toggleSaved = async (productId) => {
     const result = await toggleProduct(productId);
-    setNotice(result.ok
-      ? result.isSaved ? "Saved to your wishlist" : "Removed from your wishlist"
-      : result.message);
+    setNotice(
+      result.ok
+        ? result.isSaved
+          ? "Saved to your wishlist"
+          : "Removed from your wishlist"
+        : result.message,
+    );
   };
 
   const addToBag = async (product) => {
@@ -432,270 +481,317 @@ export default function Shop() {
     if (result.ok) openCart();
   };
 
-  const mobileFilterOptions = (
-    <FilterOptions
-      category={category}
-      setCategory={setCategory}
-      categories={categories}
-      selectedBrands={selectedBrands}
-      toggleBrand={toggleBrand}
-      brands={brands}
-      inStockOnly={inStockOnly}
-      setInStockOnly={setInStockOnly}
-      maxPrice={maxPrice ?? priceCeiling}
-      setMaxPrice={setMaxPrice}
-      priceCeiling={priceCeiling}
-      priceStep={priceStep}
-    />
-  );
+  const total = visibleProducts.length;
+
+  const filterProps = {
+    category,
+    setCategory,
+    categories,
+    selectedBrands,
+    toggleBrand,
+    brands,
+    inStockOnly,
+    setInStockOnly,
+    maxPrice: maxPrice ?? priceCeiling,
+    setMaxPrice,
+    priceCeiling,
+    priceStep,
+  };
 
   return (
-    <div className="z-shop">
-      <div className="zs-announcement">
-        <span>Thoughtful technology, chosen well</span>
-        <span className="zs-announcement-divider" aria-hidden="true" />
-        <span>A considered edit, updated gently</span>
-      </div>
+    <div className="sp" id="top">
+      {/* PAGE HEADER */}
+      <section className="sp-hero" aria-label="Collection header">
+        <div className="sp-hero-inner">
+          <p className="sp-eyebrow">
+            Our collection
+            <span aria-hidden="true" />
+          </p>
+          <h1>Shop</h1>
+          <p className="sp-hero-sub">Wear the heritage. Live the style.</p>
+        </div>
+      </section>
 
-      <main>
-        <section className="zs-hero" id="the-edit">
-          <div className="zs-hero-copy">
-            <p className="zs-eyebrow"><span /> The ZENTO collection / 01</p>
-            <h1>Good things.<br /><em>Well chosen.</em></h1>
-            <p className="zs-hero-description">
-              Everyday technology with a little more thought behind it.
-              Explore the pieces worth keeping close.
-            </p>
-            <a className="zs-hero-link" href="#catalog">
-              Explore the collection <ArrowIcon size={16} />
-            </a>
-          </div>
-          <div className="zs-hero-art" aria-label="A quiet study in modern objects">
-            <div className="zs-art-orbit zs-art-orbit-one" />
-            <div className="zs-art-orbit zs-art-orbit-two" />
-            <div className="zs-art-disc" />
-            <div className="zs-art-device">
-              <span className="zs-device-camera" />
-              <span className="zs-device-flash" />
-              <span className="zs-device-lens" />
+      {/* MAIN CATALOG */}
+      <main className="sp-main" id="catalog">
+        <div className="sp-layout">
+          {/* LEFT FILTER SIDEBAR (Desktop) */}
+          <aside className="sp-sidebar" aria-label="Catalog filters">
+            <div className="sp-sidebar-head">
+              <OrnamentIcon size={24} strokeWidth={1.4} />
+              <h2>Filter Products</h2>
             </div>
-            <div className="zs-art-caption">
-              <span>01 — The everyday, refined</span>
-              <span>Selected with intention</span>
-            </div>
-          </div>
-          <div className="zs-hero-index" aria-hidden="true">
-            <span>VOL. 01</span><i />            <span>EDIT 01</span>
-          </div>
-        </section>
+            <FilterOptions {...filterProps} groupName="shop-category-sidebar" />
+            <button className="sp-reset" type="button" onClick={clearFilters}>
+              <RefreshIcon size={17} /> Reset Filters
+            </button>
+          </aside>
 
-        <section className="zs-catalog" id="catalog">
-          <div className="zs-catalog-heading">
-            <div>
-              <p className="zs-eyebrow zs-eyebrow-light">Considered essentials</p>
-              <h2>Find your next <em>favourite.</em></h2>
-            </div>
-            <p className="zs-catalog-note">
-              A small collection, made to fit<br />the way you live.
-            </p>
-          </div>
+          {/* RIGHT CATALOG COLUMN */}
+          <section className="sp-catalog" aria-label="Product catalog">
+            {/* COUNT + SEARCH + SORT + VIEW */}
+            <div className="sp-toolbar">
+              <p className="sp-count">
+                {!loading && !loadError && (
+                  <>
+                    Showing {total ? `1–${total}` : 0} of {total} {total === 1 ? "product" : "products"}
+                  </>
+                )}
+              </p>
 
-          <div className="zs-category-pills" aria-label="Quick category filters">
-            {[{ category_id: ALL_CATEGORIES, category_name: "All pieces" }, ...categories].map((item) => (
+              <label className="sp-search">
+                <SearchIcon size={16} />
+                <input
+                  id="sp-search-input"
+                  type="search"
+                  placeholder="Search name, brand or SKU"
+                  value={search}
+                  aria-label="Search products"
+                  onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) =>
+                    e.key === "Enter" &&
+                    document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" })
+                  }
+                />
+                {search && (
+                  <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
+                    <CloseIcon size={14} />
+                  </button>
+                )}
+              </label>
+
               <button
+                className="sp-filter-trigger"
                 type="button"
-                key={item.category_id}
-                className={category === item.category_id ? "is-selected" : ""}
-                aria-pressed={category === item.category_id}
-                onClick={() => setCategory(item.category_id)}
+                aria-expanded={filterOpen}
+                onClick={() => setFilterOpen(true)}
               >
-                {item.category_name}
+                <SlidersIcon size={17} /> Filters
+                {activeFilterCount > 0 && <b>{activeFilterCount}</b>}
               </button>
-            ))}
-          </div>
 
-          <div className="zs-shop-toolbar">
-            <label className="zs-search">
-              <SearchIcon size={18} />
-              <input
-                type="search"
-                placeholder="Search the collection"
-                value={search}
-                aria-label="Search products"
-                onChange={(event) => setSearch(event.target.value)}
-              />
-              {search && (
-                <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
-                  <CloseIcon size={16} />
+              <div className="sp-sort">
+                <label htmlFor="sp-sort-select">Sort by:</label>
+                <div className="sp-select">
+                  <select
+                    id="sp-sort-select"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                  >
+                    <option value="featured">Newest First</option>
+                    <option value="price-low">Price: Low to High</option>
+                    <option value="price-high">Price: High to Low</option>
+                    <option value="name">Name</option>
+                  </select>
+                  <ChevronIcon size={15} />
+                </div>
+              </div>
+
+              <div className="sp-view" role="group" aria-label="Layout">
+                <button
+                  type="button"
+                  className={viewMode === "grid" ? "is-on" : ""}
+                  aria-label="Grid view"
+                  aria-pressed={viewMode === "grid"}
+                  onClick={() => setViewMode("grid")}
+                >
+                  <GridIcon size={28} strokeWidth={1.5} />
+                </button>
+                <button
+                  type="button"
+                  className={viewMode === "list" ? "is-on" : ""}
+                  aria-label="List view"
+                  aria-pressed={viewMode === "list"}
+                  onClick={() => setViewMode("list")}
+                >
+                  <ListIcon size={28} strokeWidth={1.5} />
+                </button>
+              </div>
+            </div>
+
+            {/* ACTIVE FILTER CHIPS */}
+            <div className="sp-chips" aria-live="polite">
+              {category !== ALL_CATEGORIES && (
+                <button type="button" onClick={() => setCategory(ALL_CATEGORIES)}>
+                  {categories.find((i) => i.category_id === category)?.category_name}
+                  <CloseIcon size={12} />
                 </button>
               )}
-            </label>
-            <button
-              className="zs-mobile-filter-button"
-              type="button"
-              aria-expanded={filterOpen}
-              onClick={() => setFilterOpen(true)}
-            >
-              <Icon><path d="M4 7h16M7 12h10m-7 5h4" /><circle cx="8" cy="7" r="1.5" /><circle cx="15" cy="12" r="1.5" /></Icon>
-              Filters {activeFilterCount > 0 && <span>{activeFilterCount}</span>}
-            </button>
-            <div className="zs-sort-wrap">
-              <label htmlFor="zs-sort">Sort by</label>
-              <select id="zs-sort" value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
-                <option value="featured">Curated</option>
-                <option value="price-low">Price: low to high</option>
-                <option value="price-high">Price: high to low</option>
-                <option value="name">Name</option>
-              </select>
+              {selectedBrands.map((brandId) => (
+                <button type="button" key={brandId} onClick={() => toggleBrand(brandId)}>
+                  {brands.find((i) => i.brand_id === brandId)?.brand_name}
+                  <CloseIcon size={12} />
+                </button>
+              ))}
+              {inStockOnly && (
+                <button type="button" onClick={() => setInStockOnly(false)}>
+                  In stock
+                  <CloseIcon size={12} />
+                </button>
+              )}
+              {maxPrice !== null && maxPrice < priceCeiling && (
+                <button type="button" onClick={() => setMaxPrice(null)}>
+                  Under {formatPrice(maxPrice)}
+                  <CloseIcon size={12} />
+                </button>
+              )}
             </div>
-          </div>
 
-          <div className="zs-catalog-layout">
-            <aside className="zs-filter-sidebar" aria-label="Product filters">
-              <div className="zs-filter-heading">
-                <span>Refine your edit</span>
-                {activeFilterCount > 0 && (
-                  <button type="button" onClick={clearFilters}>Clear</button>
-                )}
+            {/* STATES & GRID */}
+            {loading ? (
+              <div className="sp-state" role="status" aria-live="polite">
+                <span className="sp-spinner" aria-hidden="true" />
+                <h3>Loading the collection</h3>
+                <p>Preparing available drops and images…</p>
               </div>
-              {mobileFilterOptions}
-            </aside>
-
-            {filterOpen && (
-              <div className="zs-drawer-layer">
+            ) : loadError ? (
+              <div className="sp-state is-error" role="alert">
+                <h3>Could not load the collection</h3>
+                <p>{loadError}</p>
                 <button
-                  className="zs-drawer-scrim"
+                  className="sp-btn-primary"
                   type="button"
-                  aria-label="Close filters"
-                  onClick={() => setFilterOpen(false)}
-                />
-                <section
-                  className="zs-filter-drawer"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby="zs-drawer-title"
+                  onClick={() => {
+                    setLoading(true);
+                    setReloadKey((k) => k + 1);
+                  }}
                 >
-                  <div className="zs-drawer-header">
-                    <div>
-                      <p className="zs-eyebrow">The details</p>
-                      <h2 id="zs-drawer-title">Refine your edit</h2>
-                    </div>
-                    <button
-                      type="button"
-                      className="zs-drawer-close"
-                      aria-label="Close filters"
-                      onClick={() => setFilterOpen(false)}
-                    >
-                      <CloseIcon />
-                    </button>
-                  </div>
-                  {mobileFilterOptions}
-                  <div className="zs-drawer-actions">
-                    <button type="button" className="zs-clear-button" onClick={clearFilters}>
-                      Clear all
-                    </button>
-                    <button type="button" className="zs-apply-button" onClick={() => setFilterOpen(false)}>
-                      Show {visibleProducts.length} pieces <ArrowIcon size={16} />
-                    </button>
-                  </div>
-                </section>
+                  Try again
+                </button>
+              </div>
+            ) : total > 0 ? (
+              <div className={`sp-grid${viewMode === "list" ? " is-list" : ""}`}>
+                {visibleProducts.map((product) => (
+                  <ProductCard
+                    key={product.product_id}
+                    product={product}
+                    isSaved={savedProductIds.includes(String(product.product_id))}
+                    wishlistLoading={wishlistLoading}
+                    onToggleSave={toggleSaved}
+                    onAdd={addToBag}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="sp-state">
+                <h3>{products.length ? "Nothing matches that" : "No products yet"}</h3>
+                <p>
+                  {products.length
+                    ? "Try a different search or remove a filter."
+                    : "Products added to the catalog will show up here."}
+                </p>
+                {products.length > 0 && (
+                  <button className="sp-btn-primary" type="button" onClick={clearFilters}>
+                    Clear filters
+                  </button>
+                )}
               </div>
             )}
-
-            <div className="zs-results">
-              <div className="zs-results-bar">
-                <p><strong>{visibleProducts.length}</strong> pieces, chosen with care</p>
-                {activeFilterCount > 0 && (
-                  <button type="button" onClick={clearFilters}>Clear all filters</button>
-                )}
-              </div>
-              <div className="zs-active-filters" aria-live="polite">
-                {category !== ALL_CATEGORIES && (
-                  <button
-                    type="button"
-                    onClick={() => setCategory(ALL_CATEGORIES)}
-                  >
-                    {categories.find((item) => item.category_id === category)?.category_name}
-                    <CloseIcon size={13} />
-                  </button>
-                )}
-                {selectedBrands.map((brandId) => (
-                  <button type="button" key={brandId} onClick={() => toggleBrand(brandId)}>
-                    {brands.find((item) => item.brand_id === brandId)?.brand_name}
-                    <CloseIcon size={13} />
-                  </button>
-                ))}
-                {inStockOnly && (
-                  <button type="button" onClick={() => setInStockOnly(false)}>In stock<CloseIcon size={13} /></button>
-                )}
-                {maxPrice !== null && maxPrice < priceCeiling && (
-                  <button type="button" onClick={() => setMaxPrice(null)}>
-                    Under {formatPrice(maxPrice)}<CloseIcon size={13} />
-                  </button>
-                )}
-              </div>
-
-              {loading ? (
-                <div className="zs-catalog-message" role="status">
-                  <span className="zs-loading-mark" aria-hidden="true" />
-                  <p>Finding the pieces in your collection…</p>
-                </div>
-              ) : loadError ? (
-                <div className="zs-catalog-message zs-catalog-error" role="alert">
-                  <p>We couldn’t load the collection.</p>
-                  <span>{loadError}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLoading(true);
-                      setReloadKey((key) => key + 1);
-                    }}
-                  >
-                    Try again
-                  </button>
-                </div>
-              ) : visibleProducts.length > 0 ? (
-                <div className="zs-product-grid">
-                  {visibleProducts.map((product) => (
-                    <ProductCard
-                      key={product.product_id}
-                      product={product}
-                      isSaved={savedProductIds.includes(String(product.product_id))}
-                      wishlistLoading={wishlistLoading}
-                      onToggleSave={toggleSaved}
-                      onAdd={addToBag}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <div className="zs-empty-state">
-                  <span className="zs-empty-mark">Z.</span>
-                  <p className="zs-eyebrow">{products.length ? "A quiet shelf" : "The collection"}</p>
-                  <h3>{products.length ? "Nothing in this edit just yet." : "No products to show yet."}</h3>
-                  <p>
-                    {products.length
-                      ? "Try a different search or ease a filter to find your piece."
-                      : "Products added to the catalog will appear here."}
-                  </p>
-                  <button type="button" onClick={clearFilters}>Clear your filters</button>
-                </div>
-              )}
-              <p className="zs-mock-note">
-                Prices are shown as stored; the product API does not specify a currency.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="zs-footnote">
-          <span>Less, but better.</span>
-          <span>Objects for the everyday / ZENTO</span>
-          <a href="#catalog" aria-label="Back to the collection"><ArrowIcon size={17} /></a>
-        </section>
+          </section>
+        </div>
       </main>
 
-      <div className={`zs-toast${notice ? " is-visible" : ""}`} role="status" aria-live="polite">
-        {notice}
+      {/* FOOTER */}
+      <footer className="sp-footer">
+        <div className="sp-footer-top">
+          <div className="sp-footer-brand">
+            <Logo />
+            <p>
+              More than sneakers.
+              <br />A piece of our culture.
+            </p>
+            <div className="sp-social">
+              <a href="#top" aria-label="Instagram">
+                <InstagramIcon size={24} />
+              </a>
+              <a href="#top" aria-label="TikTok">
+                <TiktokIcon size={24} />
+              </a>
+              <a href="#top" aria-label="YouTube">
+                <YoutubeIcon size={26} />
+              </a>
+            </div>
+          </div>
+
+          {FOOTER_COLS.map((col) => (
+            <div key={col.title} className="sp-footer-col">
+              <h4>{col.title}</h4>
+              {col.links.map((l) => (
+                <a key={l} href="#top">
+                  {l}
+                </a>
+              ))}
+            </div>
+          ))}
+
+          <div className="sp-footer-news">
+            <h4>Stay in the loop</h4>
+            <p>Get exclusive drops and updates.</p>
+            <form className="sp-news-form" onSubmit={(e) => e.preventDefault()}>
+              <input type="email" placeholder="Your email address" aria-label="Email address" />
+              <button type="submit" aria-label="Subscribe">
+                <ArrowIcon size={17} />
+              </button>
+            </form>
+          </div>
+        </div>
+        <div className="sp-footer-bottom">
+          <p>
+            © {new Date().getFullYear()} {BRAND}. All rights reserved.
+          </p>
+        </div>
+      </footer>
+
+      {/* MOBILE FILTER DRAWER */}
+      {filterOpen && (
+        <div className="sp-layer">
+          <button
+            className="sp-scrim"
+            type="button"
+            aria-label="Close filters"
+            onClick={() => setFilterOpen(false)}
+          />
+          <section
+            className="sp-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sp-drawer-title"
+          >
+            <div className="sp-drawer-inner">
+              <div className="sp-sidebar-head">
+                <OrnamentIcon size={24} strokeWidth={1.4} />
+                <h2 id="sp-drawer-title">Filter Products</h2>
+                <button
+                  type="button"
+                  className="sp-icon-circle"
+                  aria-label="Close filters"
+                  onClick={() => setFilterOpen(false)}
+                >
+                  <CloseIcon size={18} />
+                </button>
+              </div>
+              <FilterOptions {...filterProps} groupName="shop-category-drawer" />
+              <div className="sp-drawer-actions">
+                <button type="button" className="sp-reset" onClick={clearFilters}>
+                  <RefreshIcon size={17} /> Reset
+                </button>
+                <button
+                  type="button"
+                  className="sp-btn-primary"
+                  onClick={() => setFilterOpen(false)}
+                >
+                  Show {total} {total === 1 ? "product" : "products"}
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* TOAST */}
+      <div className={`sp-toast${notice ? " is-visible" : ""}`} role="status" aria-live="polite">
+        <OrnamentIcon size={14} />
+        <span>{notice}</span>
       </div>
     </div>
   );

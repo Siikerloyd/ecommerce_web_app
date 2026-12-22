@@ -1,7 +1,8 @@
 import { useContext, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AuthContext } from "../../auth/context/AuthContext";
-import CartButton from "../../cart/components/CartButton";
+import AccountShell from "../components/AccountShell";
+import "./orders.css";
 import "./OrderDetail.css";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
@@ -195,6 +196,11 @@ function formatPrice(value) {
     style: "currency",
     currency: "USD",
   }).format(price);
+}
+
+function getPrimaryImage(images) {
+  if (!Array.isArray(images)) return "";
+  return images.find((image) => image.is_primary)?.image_url ?? images[0]?.image_url ?? "";
 }
 
 function getPaymentMethodIcon(method) {
@@ -392,7 +398,26 @@ function OrderTimeline({ order }) {
 }
 
 /* Ordered Items */
-function OrderItems({ items }) {
+function OrderItemThumb({ image, name }) {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div className="zos-item-image">
+      {image && !failed ? (
+        <img
+          src={image}
+          alt={name || "Order item"}
+          loading="lazy"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span className="zos-image-placeholder">LOCO</span>
+      )}
+    </div>
+  );
+}
+
+function OrderItems({ items, images }) {
   return (
     <section className="zos-items" aria-labelledby="zos-items-title">
       <p className="zos-eyebrow">Order contents</p>
@@ -401,11 +426,10 @@ function OrderItems({ items }) {
       <div className="zos-items-list">
         {items.map((item) => (
           <article key={item.order_item_id} className="zos-item">
-            <div className="zos-item-image">
-              {/* Product images are not included in the order items API response.
-                   TODO(wire): Fetch product images when backend provides them. */}
-              <span className="zos-image-placeholder">ZENTO</span>
-            </div>
+            <OrderItemThumb
+              image={images[item.product_id]}
+              name={item.product_name}
+            />
             <div className="zos-item-details">
               <h3>{item.product_name}</h3>
               <p className="zos-item-meta">
@@ -635,6 +659,7 @@ export default function OrderDetail() {
   const navigate = useNavigate();
   const { id } = useParams();
   const [orderData, setOrderData] = useState(null);
+  const [productImages, setProductImages] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -724,58 +749,119 @@ export default function OrderDetail() {
     };
   }, [id, user?.user_id]);
 
+  useEffect(() => {
+    const items = orderData?.items ?? [];
+    const productIds = [
+      ...new Set(
+        items
+          .map((item) => item.product_id)
+          .filter((productId) => productId !== null && productId !== undefined),
+      ),
+    ];
+    if (productIds.length === 0) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+
+    async function fetchProductImages() {
+      const entries = await Promise.all(
+        productIds.map(async (productId) => {
+          try {
+            const response = await fetch(
+              `${API_BASE_URL}/api/products/${productId}/images`,
+              { credentials: "include", signal: controller.signal },
+            );
+            if (!response.ok) {
+              console.warn(`Could not load images for product ${productId} (${response.status}).`);
+              return [productId, ""];
+            }
+            const data = await response.json();
+            return [productId, getPrimaryImage(data.result)];
+          } catch (imageError) {
+            if (imageError.name === "AbortError") throw imageError;
+            console.warn(`Could not load images for product ${productId}:`, imageError);
+            return [productId, ""];
+          }
+        }),
+      );
+      if (!controller.signal.aborted) {
+        setProductImages(Object.fromEntries(entries));
+      }
+    }
+
+    fetchProductImages().catch((imageError) => {
+      if (imageError.name !== "AbortError") {
+        console.error("Could not load order product images:", imageError);
+      }
+    });
+
+    return () => controller.abort();
+  }, [orderData]);
+
   function handleBack() {
     navigate("/account/orders", { replace: true });
   }
 
   if (isLoading) {
     return (
-      <div className="zos-page">
-        <div className="zos-announcement">
-          <span>Your order, tracked end to end</span>
-          <i aria-hidden="true" />
-          <span>Status updates reflect the latest information from our system</span>
+      <AccountShell
+        activeTab="orders"
+        eyebrow="Order detail"
+        title="Loading order…"
+        breadcrumbs={[
+          { label: "Home", to: "/home" },
+          { label: "Account", to: "/account" },
+          { label: "Orders", to: "/account/orders" },
+          { label: "Order detail" },
+        ]}
+        onSignOut={handleSignOut}
+        className="zos-detail-page"
+      >
+        <div className="zos-skeleton-list" role="status" aria-label="Loading order details">
+          <OrderSkeleton />
+          <OrderSkeleton />
         </div>
-
-        <main className="zos-main">
-          <div className="zos-skeleton-list" role="status" aria-label="Loading order details">
-            <OrderSkeleton />
-            <OrderSkeleton />
-          </div>
-        </main>
-      </div>
+      </AccountShell>
     );
   }
 
   if (error) {
     return (
-      <div className="zos-page">
-        <div className="zos-announcement">
-          <span>Your order, tracked end to end</span>
-          <i aria-hidden="true" />
-          <span>Status updates reflect the latest information from our system</span>
-        </div>
-
-        <main className="zos-main">
-          <ErrorState error={error} onRetry={handleBack} />
-        </main>
-      </div>
+      <AccountShell
+        activeTab="orders"
+        eyebrow="Order detail"
+        title="Order unavailable"
+        breadcrumbs={[
+          { label: "Home", to: "/home" },
+          { label: "Account", to: "/account" },
+          { label: "Orders", to: "/account/orders" },
+          { label: "Error" },
+        ]}
+        onSignOut={handleSignOut}
+        className="zos-detail-page"
+      >
+        <ErrorState error={error} onRetry={handleBack} />
+      </AccountShell>
     );
   }
 
   if (!orderData) {
     return (
-      <div className="zos-page">
-        <div className="zos-announcement">
-          <span>Your order, tracked end to end</span>
-          <i aria-hidden="true" />
-          <span>Status updates reflect the latest information from our system</span>
-        </div>
-
-        <main className="zos-main">
-          <EmptyState onBack={handleBack} />
-        </main>
-      </div>
+      <AccountShell
+        activeTab="orders"
+        eyebrow="Order detail"
+        title="Order not found"
+        breadcrumbs={[
+          { label: "Home", to: "/home" },
+          { label: "Account", to: "/account" },
+          { label: "Orders", to: "/account/orders" },
+        ]}
+        onSignOut={handleSignOut}
+        className="zos-detail-page"
+      >
+        <EmptyState onBack={handleBack} />
+      </AccountShell>
     );
   }
 
@@ -783,113 +869,45 @@ export default function OrderDetail() {
   const items = Array.isArray(orderData.items) ? orderData.items : [];
   const payment = orderData.payment ?? null;
   const address = orderData.address ?? null;
+  const orderRef = order.order_number ?? `#${order.order_id}`;
 
   return (
-    <div className="zos-page">
-      <div className="zos-announcement">
-        <span>Your order, tracked end to end</span>
-        <i aria-hidden="true" />
-        <span>Status updates reflect the latest information from our system</span>
+    <AccountShell
+      activeTab="orders"
+      eyebrow={`Placed ${formatOrderDate(order.created_at)}`}
+      title={
+        <>
+          Order <em>{orderRef}</em>
+        </>
+      }
+      breadcrumbs={[
+        { label: "Home", to: "/home" },
+        { label: "Account", to: "/account" },
+        { label: "Orders", to: "/account/orders" },
+        { label: `Order ${orderRef}` },
+      ]}
+      action={
+        <Link className="zos-back-link" to="/account/orders">
+          ← Back to orders
+        </Link>
+      }
+      onSignOut={handleSignOut}
+      className="zos-detail-page"
+    >
+      <div className="zos-detail-layout">
+        <div className="zos-detail-main">
+          <OrderOverview order={order} payment={payment} />
+          <OrderTimeline order={order} />
+          <OrderItems items={items} images={productImages} />
+          <OrderActions order={order} />
+        </div>
+
+        <aside className="zos-detail-side">
+          <PriceBreakdown items={items} order={order} />
+          <PaymentDetails payment={payment} />
+          <DeliveryDetails order={order} address={address} />
+        </aside>
       </div>
-
-      <main className="zos-main">
-        <div className="zos-breadcrumbs">
-          <Link to="/account">Account</Link>
-          <span aria-hidden="true">/</span>
-          <Link to="/account/orders">Orders</Link>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">Order {order.order_number ?? `#${order.order_id}`}</span>
-        </div>
-
-        <div className="zos-dashboard">
-          <aside className="zos-sidebar" aria-label="Account navigation">
-            <p className="zos-sidebar-label">Your account</p>
-            <nav className="zos-side-nav">
-              <Link to="/account"><span>01</span> Profile</Link>
-              <Link to="/account/orders" className="is-active" aria-current="page">
-                <span>02</span> Orders
-              </Link>
-              <Link to="/account/addresses"><span>03</span> Addresses</Link>
-              <Link to="/cart"><span>04</span> Shopping bag</Link>
-            </nav>
-            <div className="zos-sidebar-note">
-              <span className="zos-note-dot" aria-hidden="true" />
-              <p>
-                <strong>Only your orders.</strong>
-                <span>Order history shown here belongs to your signed-in account.</span>
-              </p>
-            </div>
-            <Link className="zos-back-account" to="/account">
-              Back to account <ArrowIcon />
-            </Link>
-            <button
-              className="zos-signout"
-              type="button"
-              style={{
-                marginTop: "16px",
-                padding: "8px 12px",
-                background: "transparent",
-                border: "1px solid rgba(255, 255, 255, 0.1)",
-                borderRadius: "4px",
-                color: "#f85149",
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                fontSize: "12px",
-                fontWeight: "500"
-              }}
-              onClick={handleSignOut}
-            >
-              Sign out <ArrowIcon />
-            </button>
-          </aside>
-
-          <div className="zos-content">
-            <div className="zos-section-heading">
-              <div>
-                <p className="zos-eyebrow">Order detail</p>
-                <h2>
-                  Order <strong>{order.order_number ?? `#${order.order_id}`}</strong>
-                </h2>
-              </div>
-            </div>
-
-            <OrderOverview order={order} payment={payment} />
-            <OrderTimeline order={order} />
-            <OrderItems items={items} />
-            <DeliveryDetails order={order} address={address} />
-            <PaymentDetails payment={payment} />
-            <PriceBreakdown items={items} order={order} />
-            <OrderActions order={order} />
-
-            <div className="zos-navigation">
-              <Link className="zos-back-link" to="/account/orders">
-                <ArrowIcon /> Back to orders
-              </Link>
-              <Link className="zos-back-link zos-back-link--account" to="/account">
-                <ArrowIcon /> Back to account
-              </Link>
-            </div>
-
-            <div className="zos-schema-note">
-              <span className="zos-schema-mark" aria-hidden="true">Z.</span>
-              <p>
-                Order details include the order number, date, status, items, total, payment method,
-                payment status, and delivery address. Status history is not currently exposed by
-                the backend; the timeline shows the canonical progression with only the placement
-                date available. Cancellation is available for Pending through Shipped orders.
-              </p>
-            </div>
-          </div>
-        </div>
-      </main>
-
-      <footer className="zos-footer">
-        <Link className="zos-wordmark" to="/shop">ZENTO<span>.</span></Link>
-        <span>LESS, BUT BETTER.</span>
-        <Link to="/account/orders">Back to your orders <ArrowIcon /></Link>
-      </footer>
-    </div>
+    </AccountShell>
   );
 }

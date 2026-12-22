@@ -1,5 +1,6 @@
 import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "./Navbar";
+import SplashScreen from "./SplashScreen";
 
 export default function RootLayout() {
   const location = useLocation();
@@ -7,7 +8,12 @@ export default function RootLayout() {
 
   return (
     <>
-      {!isAuthPage && <Navbar />}
+      {!isAuthPage && (
+        <>
+          <Navbar />
+          <SplashScreen />
+        </>
+      )}
       <Outlet />
     </>
   );
