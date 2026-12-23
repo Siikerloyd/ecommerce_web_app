@@ -17,6 +17,8 @@ import DeliveryDashboard from "./features/delivery/pages/DeliveryDashboard";
 import { CartProvider } from "./features/cart/context/CartContext.jsx";
 import MiniCartDrawer from "./features/cart/components/MiniCartDrawer";
 import RootLayout from "./features/navigation/RootLayout";
+import Customizer from "./features/customizer/pages/Customizer";
+
 
 function App() {
     return (
@@ -56,6 +58,7 @@ function App() {
 
                         <Route path="*" element={<Navigate to="/home" replace />} />
                     </Route>
+                    <Route path="/customize/air-force-1" element={<Customizer />} />
                 </Routes>
                 <MiniCartDrawer />
             </CartProvider>
