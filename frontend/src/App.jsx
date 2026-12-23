@@ -30,6 +30,7 @@ function App() {
                         <Route path="/home" element={<HomePage />} />
                         <Route path="/shop" element={<Shop />} />
                         <Route path="/products/:id" element={<ProductDetail />} />
+                        <Route path="/customize/air-force-1" element={<Customizer />} />
                         <Route path="/cart" element={<Cart />} />
 
                         <Route element={<AuthPage />}>
@@ -58,7 +59,6 @@ function App() {
 
                         <Route path="*" element={<Navigate to="/home" replace />} />
                     </Route>
-                    <Route path="/customize/air-force-1" element={<Customizer />} />
                 </Routes>
                 <MiniCartDrawer />
             </CartProvider>

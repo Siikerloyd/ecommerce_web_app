@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import SneakerCanvas from "../components/SneakerCanvas";
-import { AIR_FORCE_1 } from "../data/air-force-1";
+import { AIR_FORCE_1, AIR_FORCE_1_FABRICS } from "../data/air-force-1";
 import "./customizer.css";
 
 const DEFAULT_COLORS = Object.fromEntries(
@@ -10,6 +10,7 @@ const DEFAULT_COLORS = Object.fromEntries(
 export default function Customizer() {
   const [selectedPartId, setSelectedPartId] = useState("upper");
   const [colors, setColors] = useState(DEFAULT_COLORS);
+  const [fabricSelections, setFabricSelections] = useState({});
 
   const selectedPart = useMemo(
     () =>
@@ -19,9 +20,30 @@ export default function Customizer() {
   );
 
   const selectedColor = colors[selectedPart.material];
+  const selectedFabricId = fabricSelections[selectedPart.material];
+  const textures = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(fabricSelections)
+          .map(([material, fabricId]) => [
+            material,
+            AIR_FORCE_1_FABRICS.find((fabric) => fabric.id === fabricId)
+              ?.textureUrl,
+          ])
+          .filter(([, textureUrl]) => textureUrl)
+      ),
+    [fabricSelections]
+  );
 
   function changeColor(event) {
     const color = event.target.value.toUpperCase();
+    setFabricSelections((current) => {
+      if (!current[selectedPart.material]) return current;
+
+      const next = { ...current };
+      delete next[selectedPart.material];
+      return next;
+    });
 
     setColors((current) => ({
       ...current,
@@ -31,6 +53,28 @@ export default function Customizer() {
 
   function resetCustomizer() {
     setColors(DEFAULT_COLORS);
+    setFabricSelections({});
+  }
+
+  function chooseFabric(fabricId) {
+    setFabricSelections((current) => {
+      if (current[selectedPart.material] === fabricId) return current;
+
+      return {
+        ...current,
+        [selectedPart.material]: fabricId,
+      };
+    });
+  }
+
+  function removeFabric() {
+    setFabricSelections((current) => {
+      if (!current[selectedPart.material]) return current;
+
+      const next = { ...current };
+      delete next[selectedPart.material];
+      return next;
+    });
   }
 
   function addCustomizedShoe() {
@@ -38,6 +82,7 @@ export default function Customizer() {
       productId: AIR_FORCE_1.id,
       name: AIR_FORCE_1.name,
       parts: colors,
+      fabrics: fabricSelections,
     };
 
     console.log("Customized product:", customDesign);
@@ -48,13 +93,17 @@ export default function Customizer() {
   return (
     <main className="customizer-page">
       <section className="customizer-canvas">
-        <SneakerCanvas modelUrl={AIR_FORCE_1.modelUrl} colors={colors} />
+        <SneakerCanvas
+          modelUrl={AIR_FORCE_1.modelUrl}
+          colors={colors}
+          textures={textures}
+        />
       </section>
 
       <aside className="customizer-panel">
         <header className="customizer-header">
           <div>
-            <span className="customizer-eyebrow">Nike Custom Lab</span>
+            <span className="customizer-eyebrow">loco_tns Custom Lab</span>
             <h1>{AIR_FORCE_1.name}</h1>
           </div>
 
@@ -98,6 +147,40 @@ export default function Customizer() {
             <span>{selectedColor}</span>
           </label>
         </div>
+
+        {selectedPart.supportsFabric && (
+          <div className="customizer-section">
+            <h2>Fabric</h2>
+            <div
+              className="fabric-options"
+              role="group"
+              aria-label={`${selectedPart.label} fabrics`}
+            >
+              {AIR_FORCE_1_FABRICS.map((fabric) => (
+                <button
+                  key={fabric.id}
+                  type="button"
+                  className={`fabric-option${selectedFabricId === fabric.id ? " active" : ""}`}
+                  aria-label={`Select ${fabric.name}`}
+                  aria-pressed={selectedFabricId === fabric.id}
+                  onClick={() => chooseFabric(fabric.id)}
+                >
+                  <img src={fabric.previewUrl} alt="" loading="lazy" />
+                  <span>{fabric.name}</span>
+                </button>
+              ))}
+            </div>
+            {selectedFabricId && (
+              <button
+                type="button"
+                className="remove-fabric"
+                onClick={removeFabric}
+              >
+                Use color
+              </button>
+            )}
+          </div>
+        )}
 
         <button
           type="button"
