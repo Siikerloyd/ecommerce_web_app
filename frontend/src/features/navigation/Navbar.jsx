@@ -178,6 +178,8 @@ export default function Navbar() {
 
   const isHomeActive = location.pathname === "/home" || location.pathname === "/";
   const isShopActive = location.pathname === "/shop" || location.pathname.startsWith("/products/");
+  const isCustomizerActive = location.pathname === "/customize/air-force-1";
+  const isAdminActive = location.pathname.startsWith("/admin");
 
   return (
     <header className="lt-header" role="banner">
@@ -242,6 +244,15 @@ export default function Navbar() {
             </NavLink>
           </li>
           <li>
+            <NavLink
+              to="/customize/air-force-1"
+              className={() => (isCustomizerActive ? "is-active" : "")}
+              onClick={closeMenus}
+            >
+              Customize
+            </NavLink>
+          </li>
+          <li>
             <a href="/home#about" onClick={(e) => handleSectionLink(e, "about")}>
               About
             </a>
@@ -283,6 +294,16 @@ export default function Navbar() {
                     <span className="lt-dropdown-label">Signed in as</span>
                     <p className="lt-dropdown-email">{user.email}</p>
                   </div>
+                  {user.role === "ADMIN" && (
+                    <Link
+                      to="/admin"
+                      className="lt-dropdown-item"
+                      role="menuitem"
+                      onClick={closeMenus}
+                    >
+                      Admin dashboard
+                    </Link>
+                  )}
                   <Link to="/account" className="lt-dropdown-item" role="menuitem" onClick={closeMenus}>
                     Profile Details
                   </Link>
@@ -371,6 +392,13 @@ export default function Navbar() {
           >
             Shop
           </Link>
+          <Link
+            to="/customize/air-force-1"
+            className={isCustomizerActive ? "is-active" : ""}
+            onClick={closeMenus}
+          >
+            Customize
+          </Link>
           <a href="/home#about" onClick={(e) => handleSectionLink(e, "about")}>
             About
           </a>
@@ -380,6 +408,15 @@ export default function Navbar() {
           <div className="lt-mobile-divider" />
           {user ? (
             <>
+              {user.role === "ADMIN" && (
+                <Link
+                  to="/admin"
+                  className={isAdminActive ? "is-active" : ""}
+                  onClick={closeMenus}
+                >
+                  Admin dashboard
+                </Link>
+              )}
               <Link to="/account" onClick={closeMenus}>
                 Profile Details
               </Link>
